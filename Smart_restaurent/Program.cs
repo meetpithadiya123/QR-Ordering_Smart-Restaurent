@@ -10,7 +10,9 @@ builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
     )
 );
 
+
 builder.Services.AddScoped<Smart_restaurant.Services.CustomerSession>();
+builder.Services.AddScoped<Smart_restaurant.Services.CounterQrService>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

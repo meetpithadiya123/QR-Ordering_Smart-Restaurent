@@ -1,0 +1,110 @@
+﻿
+@page "/qr-codes"
+@rendermode InteractiveServer
+
+@using Smart_restaurant.Services
+
+@inject CounterQrService QrService
+@inject NavigationManager Navigation
+
+<PageTitle>Restaurant QR Codes | SmartDine</PageTitle>
+
+<div class="qr-page">
+
+    <div class="qr-header">
+        <span>SMARTDINE MANAGEMENT</span>
+        <h1>Restaurant QR Codes</h1>
+        <p>Six unique QR codes for your six restaurant counters.</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="qr-message">
+            Generating your restaurant QR codes...
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="qr-error">
+            @errorMessage
+            <button @onclick="LoadQrCodes">Try Again</button>
+        </div>
+    }
+    else
+    {
+        <div class="qr-grid">
+
+            @foreach (var item in qrCodes)
+            {
+                <div class="qr-card" @key="item.CounterId">
+
+                    <div class="qr-card-header">
+                        <h2>@item.CounterName</h2>
+                        <span>SCAN TO ORDER</span>
+                    </div>
+
+                    <div class="qr-image">
+                        <img src="@item.ImageDataUri"
+                             alt="@($"{item.CounterName} QR Code")" />
+                    </div>
+
+                    <p class="qr-instruction">
+                        Scan this QR code to open the
+                        @item.CounterName menu.
+                    </p>
+
+                    <a href="@item.ImageDataUri"
+                       download="@item.DownloadFileName"
+                       class="qr-download">
+                        Download QR Code ↓
+                    </a>
+
+                    <a href="@item.Url"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="qr-open">
+                        Open Customer Page →
+                    </a>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
+
+@code {
+
+    private List<CounterQrViewModel> qrCodes = new();
+
+    private bool isLoading = true;
+
+    private string errorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadQrCodes();
+    }
+
+    private async Task LoadQrCodes()
+    {
+        isLoading = true;
+        errorMessage = "";
+
+        try
+        {
+            qrCodes = await QrService.GenerateSixQrCodesAsync(
+                Navigation.BaseUri
+            );
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Unable to generate QR codes: " + ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
