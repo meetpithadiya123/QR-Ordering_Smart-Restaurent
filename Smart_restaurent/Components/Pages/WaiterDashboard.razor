@@ -1,0 +1,327 @@
+﻿@page "/waiter"
+@implements IAsyncDisposable
+@using Smart_restaurant.Services
+@inject WaiterDashboardService WaiterService
+
+<PageTitle>Waiter Dashboard | SmartDine</PageTitle>
+
+<div class="waiter-page">
+
+    <header class="waiter-header">
+        <div>
+            <span class="waiter-eyebrow">SMARTDINE STAFF</span>
+            <h1>Waiter Dashboard</h1>
+            <p>Manage deliveries and customer requests.</p>
+        </div>
+
+        <div class="waiter-header-actions">
+            <span class="waiter-live">
+                <span class="live-dot"></span>
+                LIVE · Refresh every 3 seconds
+            </span>
+
+            <button class="refresh-button"
+                    @onclick="RefreshDashboardAsync"
+                    disabled="@isRefreshing">
+                ↻ Refresh
+            </button>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="waiter-message">@message</div>
+    }
+
+    <main class="waiter-columns">
+
+        <!-- READY ORDERS -->
+
+        <section class="waiter-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Ready Orders</h2>
+                    <p>Orders waiting for delivery</p>
+                </div>
+
+                <span class="count-badge">
+                    @dashboard.ReadyOrders.Count
+                </span>
+            </div>
+
+            @if (dashboard.ReadyOrders.Count == 0)
+            {
+                <div class="empty-state">
+                    <span class="empty-icon">✓</span>
+                    <h3>No ready orders</h3>
+                    <p>New kitchen-completed orders will appear here.</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var order in dashboard.ReadyOrders)
+                {
+                    <article class="waiter-card">
+
+                        <div class="card-top">
+                            <div>
+                                <span class="small-label">ORDER NUMBER</span>
+                                <h3>@order.OrderNumber</h3>
+                            </div>
+
+                            <span class="status-ready">READY</span>
+                        </div>
+
+                        <div class="order-details">
+                            <div>
+                                <span>Counter</span>
+                                <strong>@order.CounterName</strong>
+                            </div>
+
+                            <div>
+                                <span>Customer</span>
+                                <strong>@order.CustomerName</strong>
+                            </div>
+
+                            <div>
+                                <span>Ordered at</span>
+                                <strong>
+                                    @order.OrderedAtUtc.ToLocalTime()
+                                        .ToString("dd MMM, hh:mm tt")
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="order-items">
+                            <span class="small-label">ORDER ITEMS</span>
+
+                            @foreach (var item in order.Items)
+                            {
+                                <div class="item-row">
+                                    <span>@item.ItemName</span>
+                                    <strong>× @item.Quantity</strong>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="order-total">
+                            <span>Total</span>
+                            <strong>₹@order.TotalAmount.ToString("0.00")</strong>
+                        </div>
+
+                        <button class="delivered-button"
+                                @onclick="() => MarkOrderDeliveredAsync(
+                                    order.RestaurantOrderId)">
+                            Mark as Delivered
+                        </button>
+
+                    </article>
+                }
+            }
+
+        </section>
+
+
+        <!-- CUSTOMER CALLS -->
+
+        <section class="waiter-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Customer Calls</h2>
+                    <p>Customers requesting assistance</p>
+                </div>
+
+                <span class="count-badge call-count">
+                    @dashboard.CustomerCalls.Count
+                </span>
+            </div>
+
+            @if (dashboard.CustomerCalls.Count == 0)
+            {
+                <div class="empty-state">
+                    <span class="empty-icon">☎</span>
+                    <h3>No pending calls</h3>
+                    <p>Customer requests will appear here.</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var call in dashboard.CustomerCalls)
+                {
+                    <article class="waiter-card call-card">
+
+                        <div class="card-top">
+                            <div>
+                                <span class="small-label">CUSTOMER REQUEST</span>
+                                <h3>@call.CounterName</h3>
+                            </div>
+
+                            <span class="call-status">
+                                @call.Status.ToUpper()
+                            </span>
+                        </div>
+
+                        <div class="order-details">
+                            <div>
+                                <span>Customer</span>
+                                <strong>@call.CustomerName</strong>
+                            </div>
+
+                            <div>
+                                <span>Order number</span>
+                                <strong>@call.OrderNumber</strong>
+                            </div>
+
+                            <div>
+                                <span>Requested at</span>
+                                <strong>
+                                    @call.CreatedAtUtc.ToLocalTime()
+                                        .ToString("dd MMM, hh:mm tt")
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="call-actions">
+
+                            @if (call.Status == "Pending")
+                            {
+                                <button class="accept-call-button"
+                                        @onclick="() => AcknowledgeCallAsync(
+                                            call.WaiterCallId)">
+                                    Acknowledge
+                                </button>
+                            }
+
+                            <button class="complete-call-button"
+                                    @onclick="() => CompleteCallAsync(
+                                        call.WaiterCallId)">
+                                Mark Completed
+                            </button>
+
+                        </div>
+
+                    </article>
+                }
+            }
+
+        </section>
+
+    </main>
+
+</div>
+
+@code {
+    private WaiterDashboardData dashboard = new();
+
+    private bool isRefreshing;
+    private string message = "";
+
+    private readonly CancellationTokenSource refreshCts = new();
+
+    private Task pollingTask = Task.CompletedTask;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshDashboardAsync();
+
+        pollingTask = StartAutomaticRefreshAsync();
+    }
+
+    private async Task RefreshDashboardAsync()
+    {
+        if (isRefreshing)
+            return;
+
+        isRefreshing = true;
+
+        try
+        {
+            dashboard = await WaiterService.GetDashboardAsync();
+            message = "";
+        }
+        catch
+        {
+            message = "Unable to load dashboard. Please check the connection.";
+        }
+        finally
+        {
+            isRefreshing = false;
+        }
+    }
+
+    private async Task StartAutomaticRefreshAsync()
+    {
+        using var timer = new PeriodicTimer(
+            TimeSpan.FromSeconds(3));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(refreshCts.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await RefreshDashboardAsync();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal when the dashboard is closed.
+        }
+    }
+
+    private async Task MarkOrderDeliveredAsync(int orderId)
+    {
+        bool success =
+            await WaiterService.MarkOrderDeliveredAsync(orderId);
+
+        message = success
+            ? "Order successfully marked as delivered."
+            : "Unable to update order. It may already have changed.";
+
+        await RefreshDashboardAsync();
+    }
+
+    private async Task AcknowledgeCallAsync(int callId)
+    {
+        bool success = await WaiterService.UpdateCallStatusAsync(
+            callId, "Accepted");
+
+        message = success
+            ? "Customer request acknowledged."
+            : "Unable to acknowledge this request.";
+
+        await RefreshDashboardAsync();
+    }
+
+    private async Task CompleteCallAsync(int callId)
+    {
+        bool success = await WaiterService.UpdateCallStatusAsync(
+            callId, "Completed");
+
+        message = success
+            ? "Customer request completed."
+            : "Unable to complete this request.";
+
+        await RefreshDashboardAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        refreshCts.Cancel();
+
+        try
+        {
+            await pollingTask;
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore normal cancellation.
+        }
+
+        refreshCts.Dispose();
+    }
+}

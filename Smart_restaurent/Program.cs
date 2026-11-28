@@ -28,6 +28,7 @@ builder.Services.AddScoped<Smart_restaurant.Services.OrderService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OrderTrackingService>();
 builder.Services.AddScoped<Smart_restaurant.Services.WaiterCallService>();
 builder.Services.AddScoped<Smart_restaurant.Services.KitchenOrderService>();
+builder.Services.AddScoped<Smart_restaurant.Services.WaiterDashboardService>();
 
 // Blazor Interactive Server
 builder.Services.AddRazorComponents()
