@@ -1,6 +1,15 @@
 using Smart_restaurent.Components;
+using Microsoft.EntityFrameworkCore;
+using Smart_restaurant.Data;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    )
+);
+
 builder.Services.AddScoped<Smart_restaurant.Services.CustomerSession>();
 
 // Add services to the container.
