@@ -1,5 +1,10 @@
 ﻿@page "/table/{Token}"
 @rendermode InteractiveServer
+@using Smart_restaurant.Components.Layout
+@layout CustomerLayout
+
+@inject Smart_restaurant.Services.CustomerSession CustomerSession
+@inject NavigationManager Navigation
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Forms
@@ -180,6 +185,10 @@
     private void CloseWelcomePopup()
     {
         detailsSubmitted = false;
+
+        Navigation.NavigateTo(
+            $"/menu/{Uri.EscapeDataString(Token)}"
+        );
     }
 
     [Parameter]
@@ -191,6 +200,10 @@
 
     private void ContinueToMenu()
     {
+        CustomerSession.Name = customer.Name.Trim();
+        CustomerSession.Mobile = customer.Mobile;
+        CustomerSession.Guests = customer.Guests;
+
         detailsSubmitted = true;
     }
 

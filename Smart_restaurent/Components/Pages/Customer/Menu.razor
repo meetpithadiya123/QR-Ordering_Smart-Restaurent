@@ -1,0 +1,492 @@
+﻿@page "/menu/{Token}"
+@rendermode InteractiveServer
+@layout Smart_restaurant.Components.Layout.CustomerLayout
+
+@inject Smart_restaurant.Services.CustomerSession CustomerSession
+
+<PageTitle>Restaurant Menu | SmartDine</PageTitle>
+
+<div class="menu-page">
+
+    <!-- HEADER -->
+
+    <header class="menu-header">
+
+        <div class="menu-brand">
+            <div class="menu-logo">SD</div>
+
+            <div>
+                <h3>SmartDine</h3>
+                <span>RESTAURANT</span>
+            </div>
+        </div>
+
+        <div class="table-badge">
+            <span>●</span> Table QR Verified
+        </div>
+
+    </header>
+
+
+    <!-- WELCOME SECTION -->
+
+    <section class="menu-hero">
+
+        <div>
+            <span class="menu-subtitle">
+                FRESH FOOD · GREAT TASTE
+            </span>
+
+            <h1>
+                Good food,
+                <span>@CustomerSession.Name!</span>
+            </h1>
+
+            <p>
+                Explore our delicious menu and choose
+                your favourite dishes.
+            </p>
+        </div>
+
+        <div class="guest-info">
+            <div>
+                <span>YOUR GUESTS</span>
+                <strong>@CustomerSession.Guests</strong>
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- MENU AND CART -->
+
+    <div class="menu-content">
+
+        <section class="food-section">
+
+            <div class="food-heading">
+                <div>
+                    <h2>Our Menu</h2>
+                    <p>Choose something delicious today.</p>
+                </div>
+
+                <input class="food-search"
+                       @bind="searchText"
+                       @bind:event="oninput"
+                       placeholder="Search food..." />
+            </div>
+
+
+            <!-- CATEGORIES -->
+
+            <div class="category-list">
+
+                @foreach (var category in categories)
+                {
+                    <button class="category-chip @(selectedCategory == category ? "active" : "")"
+                            @onclick="() => SelectCategory(category)">
+                        @category
+                    </button>
+                }
+
+            </div>
+
+
+            <!-- FOOD ITEMS -->
+
+            <div class="food-grid">
+
+                @foreach (var item in FilteredItems)
+                {
+                    <article class="food-card" @key="item.Id">
+
+                        <div class="food-image @item.Theme">
+
+                            <span class="food-emoji">
+                                @item.Emoji
+                            </span>
+
+                            <span class="food-tag">
+                                @item.Tag
+                            </span>
+
+                        </div>
+
+                        <div class="food-details">
+
+                            <span class="food-category">
+                                @item.Category
+                            </span>
+
+                            <h3>@item.Name</h3>
+
+                            <p>@item.Description</p>
+
+                            <div class="food-bottom">
+
+                                <strong>
+                                    ₹@item.Price.ToString("0.00")
+                                </strong>
+
+                                <button class="add-food-btn"
+                                        @onclick="() => AddToCart(item)">
+                                    Add +
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+
+            @if (!FilteredItems.Any())
+            {
+                <div class="empty-food">
+                    No food items found.
+                </div>
+            }
+
+        </section>
+
+
+        <!-- SHOPPING CART -->
+
+        <aside class="cart-panel">
+
+            <div class="cart-heading">
+
+                <h2>Your Cart</h2>
+
+                <span>@CartCount items</span>
+
+            </div>
+
+            @if (cart.Count == 0)
+            {
+                <div class="empty-cart">
+
+                    <div>🛒</div>
+
+                    <h3>Your cart is empty</h3>
+
+                    <p>
+                        Add delicious food from our menu.
+                    </p>
+
+                </div>
+            }
+            else
+            {
+                <div class="cart-items">
+
+                    @foreach (var line in cart)
+                    {
+                        <div class="cart-item" @key="line.Item.Id">
+
+                            <div class="cart-item-info">
+
+                                <h4>@line.Item.Name</h4>
+
+                                <span>
+                                    ₹@line.Item.Price.ToString("0.00")
+                                </span>
+
+                            </div>
+
+                            <div class="quantity-control">
+
+                                <button @onclick="() => ChangeQuantity(line.Item, -1)">
+                                    −
+                                </button>
+
+                                <span>@line.Quantity</span>
+
+                                <button @onclick="() => ChangeQuantity(line.Item, 1)">
+                                    +
+                                </button>
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+
+                <div class="cart-total">
+
+                    <span>Subtotal</span>
+
+                    <strong>₹@CartTotal.ToString("0.00")</strong>
+
+                </div>
+
+                <button class="checkout-btn"
+                        @onclick="ReviewOrder">
+                    Review Order →
+                </button>
+            }
+
+            <p class="cart-note">
+                Taxes and other charges will be calculated
+                during checkout.
+            </p>
+
+        </aside>
+
+    </div>
+
+
+    <!-- ORDER REVIEW POPUP -->
+
+    @if (showReview)
+    {
+        <div class="review-overlay">
+
+            <div class="review-popup">
+
+                <div class="review-icon">🛍️</div>
+
+                <h2>Order Summary</h2>
+
+                <p>Check your selected food items.</p>
+
+                @foreach (var line in cart)
+                {
+                    <div class="review-line">
+
+                        <span>
+                            @line.Item.Name × @line.Quantity
+                        </span>
+
+                        <strong>
+                            ₹@((line.Item.Price * line.Quantity).ToString("0.00"))
+                        </strong>
+
+                    </div>
+                }
+
+                <div class="review-total">
+                    <span>Total</span>
+                    <strong>₹@CartTotal.ToString("0.00")</strong>
+                </div>
+
+                <div class="review-message">
+                    Your cart is ready! In the next stage,
+                    we will connect order placement to SQL Server.
+                </div>
+
+                <button class="checkout-btn"
+                        @onclick="CloseReview">
+                    Back to Menu
+                </button>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+
+@code {
+
+    [Parameter]
+    public string Token { get; set; } = "";
+
+
+    private string searchText = "";
+
+    private string selectedCategory = "All";
+
+    private bool showReview = false;
+
+
+    private string[] categories =
+    {
+        "All",
+        "Pizza",
+        "Burgers",
+        "Sides",
+        "Drinks",
+        "Desserts"
+    };
+
+
+    private List<FoodItem> foodItems = new()
+    {
+        new FoodItem
+        {
+            Id = 1,
+            Name = "Paneer Tikka Pizza",
+            Category = "Pizza",
+            Description = "Fresh paneer, cheese and vegetables.",
+            Price = 249,
+            Emoji = "🍕",
+            Tag = "Bestseller",
+            Theme = "pizza-theme"
+        },
+
+        new FoodItem
+        {
+            Id = 2,
+            Name = "Veg Burger",
+            Category = "Burgers",
+            Description = "Crispy patty with fresh vegetables.",
+            Price = 119,
+            Emoji = "🍔",
+            Tag = "Popular",
+            Theme = "burger-theme"
+        },
+
+        new FoodItem
+        {
+            Id = 3,
+            Name = "French Fries",
+            Category = "Sides",
+            Description = "Golden crispy salted fries.",
+            Price = 99,
+            Emoji = "🍟",
+            Tag = "Crispy",
+            Theme = "fries-theme"
+        },
+
+        new FoodItem
+        {
+            Id = 4,
+            Name = "Cold Coffee",
+            Category = "Drinks",
+            Description = "Chilled creamy coffee.",
+            Price = 89,
+            Emoji = "🥤",
+            Tag = "Refreshing",
+            Theme = "drink-theme"
+        },
+
+        new FoodItem
+        {
+            Id = 5,
+            Name = "Chocolate Brownie",
+            Category = "Desserts",
+            Description = "Rich chocolate brownie.",
+            Price = 129,
+            Emoji = "🍫",
+            Tag = "Sweet",
+            Theme = "dessert-theme"
+        },
+
+        new FoodItem
+        {
+            Id = 6,
+            Name = "Margherita Pizza",
+            Category = "Pizza",
+            Description = "Classic cheese pizza.",
+            Price = 199,
+            Emoji = "🍕",
+            Tag = "Classic",
+            Theme = "pizza-theme"
+        }
+    };
+
+
+    private List<CartLine> cart = new();
+
+
+    private IEnumerable<FoodItem> FilteredItems =>
+        foodItems.Where(item =>
+            (selectedCategory == "All" ||
+             item.Category == selectedCategory)
+            &&
+            (string.IsNullOrWhiteSpace(searchText) ||
+             item.Name.Contains(searchText,
+                 StringComparison.OrdinalIgnoreCase))
+        );
+
+
+    private int CartCount =>
+        cart.Sum(item => item.Quantity);
+
+
+    private decimal CartTotal =>
+        cart.Sum(item => item.Item.Price * item.Quantity);
+
+
+    private void SelectCategory(string category)
+    {
+        selectedCategory = category;
+    }
+
+
+    private void AddToCart(FoodItem item)
+    {
+        var existing = cart.FirstOrDefault(
+            x => x.Item.Id == item.Id
+        );
+
+        if (existing != null)
+        {
+            existing.Quantity++;
+        }
+        else
+        {
+            cart.Add(new CartLine
+            {
+                Item = item,
+                Quantity = 1
+            });
+        }
+    }
+
+
+    private void ChangeQuantity(FoodItem item, int change)
+    {
+        var existing = cart.FirstOrDefault(
+            x => x.Item.Id == item.Id
+        );
+
+        if (existing == null)
+            return;
+
+        existing.Quantity += change;
+
+        if (existing.Quantity <= 0)
+        {
+            cart.Remove(existing);
+        }
+    }
+
+
+    private void ReviewOrder()
+    {
+        showReview = true;
+    }
+
+
+    private void CloseReview()
+    {
+        showReview = false;
+    }
+
+
+    private class FoodItem
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Category { get; set; } = "";
+        public string Description { get; set; } = "";
+        public decimal Price { get; set; }
+        public string Emoji { get; set; } = "";
+        public string Tag { get; set; } = "";
+        public string Theme { get; set; } = "";
+    }
+
+
+    private class CartLine
+    {
+        public FoodItem Item { get; set; } = new();
+        public int Quantity { get; set; }
+    }
+
+}

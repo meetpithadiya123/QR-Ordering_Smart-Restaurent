@@ -1,6 +1,7 @@
 using Smart_restaurent.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<Smart_restaurant.Services.CustomerSession>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
