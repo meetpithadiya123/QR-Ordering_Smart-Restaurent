@@ -1,0 +1,27 @@
+﻿# Visual Studio
+.vs/
+*.user
+*.suo
+*.cache
+
+# Build files
+[Bb]in/
+[Oo]bj/
+
+# Test results
+[Tt]est[Rr]esults/
+
+# NuGet
+*.nupkg
+packages/
+
+# Temporary files
+*.tmp
+*.log
+
+# Development configuration and secrets
+appsettings.Development.json
+.env
+.env.*
+*.pfx
+*.publishsettings

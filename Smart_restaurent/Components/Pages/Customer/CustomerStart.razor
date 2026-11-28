@@ -1,0 +1,213 @@
+﻿@page "/table/{Token}"
+@rendermode InteractiveServer
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+
+<PageTitle>Welcome | SmartDine</PageTitle>
+
+<div class="customer-page">
+
+    <div class="customer-container">
+
+        <header class="brand-header">
+            <div class="brand-logo">SD</div>
+
+            <div>
+                <h3>SmartDine</h3>
+                <span>RESTAURANT</span>
+            </div>
+
+            <span class="qr-label">QR ORDERING</span>
+        </header>
+
+        <div class="welcome-section">
+
+            <div class="welcome-content">
+
+                <span class="welcome-tag">
+                    GOOD FOOD. EASY ORDERING.
+                </span>
+
+                <h1>
+                    Welcome to
+                    <span>SmartDine.</span>
+                </h1>
+
+                <p>
+                    Discover delicious food, choose your
+                    favourites and enjoy your meal.
+                    Order directly from your table.
+                </p>
+
+                <div class="counter-info">
+
+                    <span>YOUR TABLE</span>
+
+                    <h3>QR Code Detected ✓</h3>
+
+                    <p>Your table has been identified.</p>
+
+                </div>
+
+            </div>
+
+            <div class="customer-form">
+
+                <span class="step-label">
+                    STEP 01 — YOUR DETAILS
+                </span>
+
+                <h2>Let's get to know you</h2>
+
+                <p class="form-description">
+                    Please enter your details to continue.
+                </p>
+
+                <EditForm Model="@customer"
+                          OnValidSubmit="@ContinueToMenu"
+                          FormName="CustomerDetailsForm">
+
+                    <DataAnnotationsValidator />
+
+                    <!-- Customer Name -->
+
+                    <div class="customer-field">
+
+                        <label>Your Name</label>
+
+                        <InputText class="form-control"
+                                   @bind-Value="customer.Name"
+                                   placeholder="Enter your name"
+                                   autocomplete="name" />
+
+                        <ValidationMessage For="@(() => customer.Name)" />
+
+                    </div>
+
+                    <!-- Mobile Number -->
+
+                    <div class="customer-field">
+
+                        <label>Mobile Number</label>
+
+                        <InputText class="form-control"
+                                   @bind-Value="customer.Mobile"
+                                   type="tel"
+                                   inputmode="numeric"
+                                   maxlength="10"
+                                   pattern="[0-9]{10}"
+                                   autocomplete="tel"
+                                   oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"
+                                   placeholder="Enter 10 digit mobile number" />
+
+                        <ValidationMessage For="@(() => customer.Mobile)" />
+
+                    </div>
+
+                    <!-- Number of Guests -->
+
+                    <div class="customer-field">
+
+                        <label>Number of Guests</label>
+
+                        <InputSelect class="form-control"
+                                     @bind-Value="customer.Guests">
+
+                            @for (int i = 1; i <= 6; i++)
+                            {
+                                <option value="@i">
+                                    @i @(i == 1 ? "Guest" : "Guests")
+                                </option>
+                            }
+
+                        </InputSelect>
+
+                        <ValidationMessage For="@(() => customer.Guests)" />
+
+                    </div>
+
+                    <button type="submit" class="continue-btn">
+                        Continue to Menu →
+                    </button>
+
+                </EditForm>
+
+                @if (detailsSubmitted)
+                {
+                    <div class="popup-overlay">
+
+                        <div class="welcome-popup">
+
+                            <div class="popup-success-icon">
+                                ✓
+                            </div>
+
+                            <h2>Welcome, @customer.Name!</h2>
+
+                            <p>
+                                Your details have been submitted successfully.
+                            </p>
+
+                            <div class="popup-details">
+                                <span>Number of Guests</span>
+                                <strong>@customer.Guests</strong>
+                            </div>
+
+                            <button class="popup-button"
+                                    @onclick="CloseWelcomePopup">
+                                Continue →
+                            </button>
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+        <footer class="customer-footer">
+            © 2026 SmartDine. All rights reserved.
+        </footer>
+
+    </div>
+
+</div>
+
+@code {
+    private void CloseWelcomePopup()
+    {
+        detailsSubmitted = false;
+    }
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    private bool detailsSubmitted = false;
+
+    private CustomerDetails customer = new();
+
+    private void ContinueToMenu()
+    {
+        detailsSubmitted = true;
+    }
+
+    public class CustomerDetails
+    {
+        [Required(ErrorMessage = "Please enter your name.")]
+        [StringLength(60, MinimumLength = 2,
+            ErrorMessage = "Name must contain 2 to 60 characters.")]
+        public string Name { get; set; } = "";
+
+        [Required(ErrorMessage = "Mobile number is required.")]
+        [RegularExpression(@"^[0-9]{10}$",
+            ErrorMessage = "Enter a valid 10 digit mobile number.")]
+        public string Mobile { get; set; } = "";
+
+        [Range(1, 6,
+            ErrorMessage = "Select between 1 and 6 guests.")]
+        public int Guests { get; set; } = 1;
+    }
+}

@@ -1,0 +1,14 @@
+﻿.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.cache
+TestResults/
+packages/
+*.tmp
+*.log
+.env
+.env.*
+*.pfx
+*.publishsettings
