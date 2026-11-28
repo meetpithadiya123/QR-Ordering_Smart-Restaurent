@@ -314,3 +314,27 @@
         transform: translateY(0) scale(1);
     }
 }
+
+.qr-status {
+    max-width: 550px;
+    margin: 100px auto;
+    padding: 45px 25px;
+    background: white;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 10px 35px rgba(0,0,0,.05);
+}
+
+    .qr-status h2 {
+        color: #252525;
+        margin-bottom: 15px;
+    }
+
+    .qr-status p {
+        color: #888;
+        line-height: 1.7;
+    }
+
+.qr-error {
+    border-top: 5px solid #d9534f;
+}

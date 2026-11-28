@@ -1,5 +1,4 @@
-﻿
-@page "/qr-codes"
+﻿@page "/qr-codes"
 @rendermode InteractiveServer
 
 @using Smart_restaurant.Services
@@ -7,80 +6,347 @@
 @inject CounterQrService QrService
 @inject NavigationManager Navigation
 
-<PageTitle>Restaurant QR Codes | SmartDine</PageTitle>
+<PageTitle>QR Management | SmartDine</PageTitle>
 
-<div class="qr-page">
+<div class="qr-dashboard">
 
-    <div class="qr-header">
-        <span>SMARTDINE MANAGEMENT</span>
-        <h1>Restaurant QR Codes</h1>
-        <p>Six unique QR codes for your six restaurant counters.</p>
-    </div>
+    <!-- TOP NAVIGATION -->
+    <header class="qr-topbar">
+        <div class="qr-brand">
+            <div class="qr-brand-logo">SD</div>
 
-    @if (isLoading)
-    {
-        <div class="qr-message">
-            Generating your restaurant QR codes...
+            <div class="qr-brand-text">
+                <strong>SmartDine</strong>
+                <span>RESTAURANT MANAGEMENT</span>
+            </div>
         </div>
-    }
-    else if (!string.IsNullOrEmpty(errorMessage))
-    {
-        <div class="qr-error">
-            @errorMessage
-            <button @onclick="LoadQrCodes">Try Again</button>
+
+        <div class="qr-topbar-right">
+            <span class="owner-label">
+                <span class="online-dot"></span>
+                OWNER DASHBOARD
+            </span>
         </div>
-    }
-    else
-    {
-        <div class="qr-grid">
+    </header>
 
-            @foreach (var item in qrCodes)
-            {
-                <div class="qr-card" @key="item.CounterId">
+    <main class="qr-main">
 
-                    <div class="qr-card-header">
-                        <h2>@item.CounterName</h2>
-                        <span>SCAN TO ORDER</span>
-                    </div>
-
-                    <div class="qr-image">
-                        <img src="@item.ImageDataUri"
-                             alt="@($"{item.CounterName} QR Code")" />
-                    </div>
-
-                    <p class="qr-instruction">
-                        Scan this QR code to open the
-                        @item.CounterName menu.
-                    </p>
-
-                    <a href="@item.ImageDataUri"
-                       download="@item.DownloadFileName"
-                       class="qr-download">
-                        Download QR Code ↓
-                    </a>
-
-                    <a href="@item.Url"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="qr-open">
-                        Open Customer Page →
-                    </a>
-
+        <!-- HERO SECTION -->
+        <section class="qr-hero">
+            <div class="qr-hero-content">
+                <div class="qr-eyebrow">
+                    <span class="eyebrow-line"></span>
+                    SMARTDINE MANAGEMENT
                 </div>
-            }
 
-        </div>
-    }
+                <h1>
+                    Every table.
+                    <br />
+                    <span>One easy scan.</span>
+                </h1>
+
+                <p class="qr-hero-description">
+                    Manage your restaurant's table QR codes in one place.
+                    Customers can scan, explore your menu and order
+                    directly from their table.
+                </p>
+
+                <div class="qr-hero-actions">
+                    <a href="/download-qr-pdf"
+                       data-enhance-nav="false"
+                       class="qr-primary-button">
+                        <span class="button-icon">↓</span>
+                        <span>Download All QR Cards</span>
+                        <span class="pdf-label">PDF</span>
+                    </a>
+
+                    <button type="button"
+                            class="qr-secondary-button"
+                            @onclick="LoadQrCodes"
+                            disabled="@isLoading">
+                        <span class="refresh-icon">↻</span>
+                        Refresh Codes
+                    </button>
+                </div>
+
+                <div class="qr-hero-note">
+                    <span>✦</span>
+                    Six individual print-ready QR cards for your restaurant.
+                </div>
+            </div>
+
+            <!-- HERO PREVIEW -->
+            <div class="qr-hero-visual">
+                <div class="hero-circle hero-circle-one"></div>
+                <div class="hero-circle hero-circle-two"></div>
+
+                <div class="hero-preview-card">
+                    <div class="hero-card-top">
+                        <span>SMARTDINE</span>
+                        <span class="hero-card-status">TABLE ORDERING</span>
+                    </div>
+
+                    @if (qrCodes.Count > 0)
+                    {
+                        <div class="hero-qr-image">
+                            <img src="@qrCodes[0].ImageDataUri"
+                                 alt="SmartDine QR code preview" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hero-qr-placeholder">
+                            SD
+                        </div>
+                    }
+
+                    <div class="hero-card-bottom">
+                        <span>SCAN. ORDER. ENJOY.</span>
+                        <strong>SmartDine Experience</strong>
+                    </div>
+                </div>
+
+                <div class="floating-label floating-label-top">
+                    <span class="floating-icon">✦</span>
+                    <div>
+                        <strong>Smart Ordering</strong>
+                        <small>Simple &amp; contactless</small>
+                    </div>
+                </div>
+
+                <div class="floating-label floating-label-bottom">
+                    <span class="floating-number">
+                        @((qrCodes.Count > 0 ? qrCodes.Count : 6).ToString("00"))
+                    </span>
+                    <div>
+                        <strong>Unique QR Codes</strong>
+                        <small>One for every table</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STATISTICS -->
+        <section class="qr-statistics">
+            <div class="stat-card">
+                <div class="stat-icon stat-icon-orange">
+                    <span>▦</span>
+                </div>
+
+                <div>
+                    <span class="stat-label">TOTAL QR CODES</span>
+                    <strong>@(qrCodes.Count.ToString("00"))</strong>
+                    <small>Restaurant locations loaded</small>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon stat-icon-gold">
+                    <span>▤</span>
+                </div>
+
+                <div>
+                    <span class="stat-label">PRINT FORMAT</span>
+                    <strong>A4</strong>
+                    <small>Individual printable pages</small>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon stat-icon-dark">
+                    <span>✓</span>
+                </div>
+
+                <div>
+                    <span class="stat-label">ORDERING SYSTEM</span>
+                    <strong>QR Ready</strong>
+                    <small>Scan to open customer menu</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- QR SECTION HEADING -->
+        <section class="qr-section-heading">
+            <div>
+                <div class="section-eyebrow">
+                    YOUR RESTAURANT
+                </div>
+
+                <h2>Table QR Codes</h2>
+
+                <p>
+                    Each table has its own unique QR code.
+                    Download, print and place it on the table.
+                </p>
+            </div>
+
+            <div class="qr-count-badge">
+                <span class="count-number">@(qrCodes.Count.ToString("00"))</span>
+                <span class="count-label">QR CODES</span>
+            </div>
+        </section>
+
+        @if (isLoading)
+        {
+            <!-- LOADING -->
+            <div class="qr-loading">
+                <div class="loading-spinner"></div>
+                <h3>Preparing your QR codes</h3>
+                <p>Connecting to your restaurant database...</p>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <!-- ERROR -->
+            <div class="qr-error-panel">
+                <div class="error-icon">!</div>
+
+                <div>
+                    <h3>Unable to load QR codes</h3>
+                    <p>@errorMessage</p>
+
+                    <button type="button"
+                            class="error-retry-button"
+                            @onclick="LoadQrCodes">
+                        Try Again ↻
+                    </button>
+                </div>
+            </div>
+        }
+        else if (qrCodes.Count == 0)
+        {
+            <!-- EMPTY -->
+            <div class="qr-empty-state">
+                <div class="empty-icon">▦</div>
+                <h3>No QR codes found</h3>
+                <p>
+                    No restaurant QR codes are currently available.
+                    Please refresh and try again.
+                </p>
+
+                <button type="button"
+                        class="qr-secondary-button"
+                        @onclick="LoadQrCodes">
+                    Refresh Codes
+                </button>
+            </div>
+        }
+        else
+        {
+            <!-- QR CARDS -->
+            <div class="qr-grid">
+                @for (int index = 0; index < qrCodes.Count; index++)
+                {
+                    var item = qrCodes[index];
+                    var displayIndex = (index + 1).ToString("00");
+
+                    <article class="qr-card" @key="item.CounterId">
+
+                        <!-- CARD HEADER -->
+                        <div class="qr-card-header">
+                            <div class="table-identity">
+                                <div class="table-icon">▦</div>
+
+                                <div>
+                                    <span class="table-overline">
+                                        DINING LOCATION
+                                    </span>
+
+                                    <h3>@GetTableLabel(item.CounterName)</h3>
+                                </div>
+                            </div>
+
+                            <span class="table-index">@displayIndex</span>
+                        </div>
+
+                        <!-- QR IMAGE -->
+                        <div class="qr-card-body">
+                            <div class="qr-image-container">
+                                <div class="qr-image-inner">
+                                    <img src="@item.ImageDataUri"
+                                         alt="@($"{GetTableLabel(item.CounterName)} QR Code")" />
+                                </div>
+
+                                <span class="qr-image-caption">SMARTDINE</span>
+                            </div>
+
+                            <div class="qr-card-information">
+                                <span class="scan-label">SCAN TO ORDER</span>
+
+                                <h4>Your menu is one scan away.</h4>
+
+                                <p>
+                                    Scan this code using your phone camera
+                                    to browse the menu and place your order.
+                                </p>
+
+                                <div class="qr-card-feature">
+                                    <span>✓</span>
+                                    Unique table identification
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD ACTIONS -->
+                        <div class="qr-card-actions">
+                            <a href="@item.ImageDataUri"
+                               download="@item.DownloadFileName"
+                               class="qr-card-download">
+                                <span>↓</span>
+                                Download PNG
+                            </a>
+
+                            <a href="@item.Url"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="qr-card-open">
+                                Preview <span>↗</span>
+                            </a>
+                        </div>
+
+                    </article>
+                }
+            </div>
+        }
+
+        <!-- BOTTOM INFORMATION -->
+        <section class="qr-bottom-information">
+            <div class="information-icon">i</div>
+
+            <div>
+                <strong>Ready to print your restaurant QR cards?</strong>
+                <p>
+                    Download the premium six-page PDF.
+                    Each page contains one table's QR code and
+                    SmartDine branding.
+                </p>
+            </div>
+
+            <a href="/download-qr-pdf"
+               data-enhance-nav="false"
+               class="bottom-pdf-button">
+                Download PDF →
+            </a>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="qr-footer">
+            <div class="footer-brand">
+                <strong>SmartDine.</strong>
+                <span>SMART RESTAURANT MANAGEMENT</span>
+            </div>
+
+            <p>© 2026 SmartDine. All rights reserved.</p>
+        </footer>
+
+    </main>
 
 </div>
 
 @code {
-
     private List<CounterQrViewModel> qrCodes = new();
-
     private bool isLoading = true;
-
-    private string errorMessage = "";
+    private string errorMessage = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -90,13 +356,12 @@
     private async Task LoadQrCodes()
     {
         isLoading = true;
-        errorMessage = "";
+        errorMessage = string.Empty;
 
         try
         {
-            qrCodes = await QrService.GenerateSixQrCodesAsync(
-                Navigation.BaseUri
-            );
+            var result = await QrService.GenerateSixQrCodesAsync(Navigation.BaseUri);
+            qrCodes = result ?? new List<CounterQrViewModel>();
         }
         catch (Exception ex)
         {
@@ -106,5 +371,19 @@
         {
             isLoading = false;
         }
+    }
+
+    private static string GetTableLabel(string? counterName)
+    {
+        if (string.IsNullOrWhiteSpace(counterName))
+        {
+            return "Table";
+        }
+
+        return counterName.Replace(
+            "Counter",
+            "Table",
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 }

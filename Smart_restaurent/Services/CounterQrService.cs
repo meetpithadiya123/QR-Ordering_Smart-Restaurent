@@ -25,7 +25,8 @@ namespace Smart_restaurant.Services
             return Convert.ToHexString(randomBytes).ToLowerInvariant();
         }
 
-        // Create six counters if they do not already exist
+        // Generate six QR codes.
+        // Existing counters and tokens are retained.
         public async Task<List<CounterQrViewModel>> GenerateSixQrCodesAsync(
             string baseUrl)
         {
@@ -63,7 +64,6 @@ namespace Smart_restaurant.Services
 
             await db.SaveChangesAsync();
 
-            // Generate QR images using the saved tokens
             List<CounterQrViewModel> result = new();
 
             foreach (var counter in counters)
@@ -91,8 +91,78 @@ namespace Smart_restaurant.Services
 
             return result;
         }
+
+        // READ EXISTING SIX QR CODES FOR PDF GENERATION.
+        // This method does not create or update database records.
+        public async Task<List<CounterQrViewModel>> GetExistingSixQrCodesAsync(
+            string baseUrl)
+        {
+            await using var db =
+                await _contextFactory.CreateDbContextAsync();
+
+            var expectedNames = Enumerable.Range(1, 6)
+                .Select(i => $"Counter {i}")
+                .ToList();
+
+            var counters = await db.Counters
+                .AsNoTracking()
+                .Where(c => expectedNames.Contains(c.CounterName))
+                .ToListAsync();
+
+            List<CounterQrViewModel> result = new();
+
+            foreach (var name in expectedNames)
+            {
+                var matchingCounters = counters
+                    .Where(c => c.CounterName == name)
+                    .ToList();
+
+                if (matchingCounters.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"{name} was not found in the database.");
+                }
+
+                if (matchingCounters.Count > 1)
+                {
+                    throw new InvalidOperationException(
+                        $"Multiple records were found for {name}.");
+                }
+
+                var counter = matchingCounters[0];
+
+                if (string.IsNullOrWhiteSpace(counter.QrToken))
+                {
+                    throw new InvalidOperationException(
+                        $"{name} does not have a QR token.");
+                }
+
+                string url =
+                    $"{baseUrl.TrimEnd('/')}/table/{Uri.EscapeDataString(counter.QrToken)}";
+
+                using var qrData = QRCodeGenerator.GenerateQrCode(
+                    url,
+                    QRCodeGenerator.ECCLevel.Q
+                );
+
+                var png = new PngByteQRCode(qrData);
+
+                byte[] qrImage = png.GetGraphic(20);
+
+                result.Add(new CounterQrViewModel
+                {
+                    CounterId = counter.CounterId,
+                    CounterName = counter.CounterName,
+                    Url = url,
+                    QrCodeBase64 = Convert.ToBase64String(qrImage)
+                });
+            }
+
+            return result;
+        }
     }
 
+    // QR CODE VIEW MODEL
     public class CounterQrViewModel
     {
         public int CounterId { get; set; }

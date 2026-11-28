@@ -1,189 +1,404 @@
 ﻿@page "/table/{Token}"
 @rendermode InteractiveServer
-@using Smart_restaurant.Components.Layout
-@layout CustomerLayout
-
-@inject Smart_restaurant.Services.CustomerSession CustomerSession
-@inject NavigationManager Navigation
+@layout Smart_restaurant.Components.Layout.CustomerLayout
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Forms
+@using Smart_restaurant.Models
+
+@inject Smart_restaurant.Services.CounterService CounterService
+@inject Smart_restaurant.Services.CustomerService CustomerService
+@inject Smart_restaurant.Services.CustomerSession CustomerSession
+@inject NavigationManager Navigation
 
 <PageTitle>Welcome | SmartDine</PageTitle>
 
 <div class="customer-page">
 
-    <div class="customer-container">
+    @if (isCheckingCounter)
+    {
+        <div class="qr-status">
+            <h2>Verifying your table...</h2>
+            <p>Please wait while we verify your QR code.</p>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(counterError))
+    {
+        <div class="qr-status qr-error">
+            <h2>Unable to verify QR code</h2>
+            <p>@counterError</p>
+        </div>
+    }
+    else if (counter == null)
+    {
+        <div class="qr-status qr-error">
+            <h2>Invalid QR Code</h2>
+            <p>This QR code is invalid or the counter is unavailable.</p>
+            <p>Please contact restaurant staff.</p>
+        </div>
+    }
+    else
+    {
+        <div class="customer-container">
 
-        <header class="brand-header">
-            <div class="brand-logo">SD</div>
+            <!-- BRAND HEADER -->
 
-            <div>
-                <h3>SmartDine</h3>
-                <span>RESTAURANT</span>
-            </div>
+            <header class="brand-header">
 
-            <span class="qr-label">QR ORDERING</span>
-        </header>
+                <div class="brand-logo">
+                    SD
+                </div>
 
-        <div class="welcome-section">
+                <div>
+                    <h3>SmartDine</h3>
+                    <span>RESTAURANT</span>
+                </div>
 
-            <div class="welcome-content">
-
-                <span class="welcome-tag">
-                    GOOD FOOD. EASY ORDERING.
+                <span class="qr-label">
+                    QR ORDERING
                 </span>
 
-                <h1>
-                    Welcome to
-                    <span>SmartDine.</span>
-                </h1>
+            </header>
 
-                <p>
-                    Discover delicious food, choose your
-                    favourites and enjoy your meal.
-                    Order directly from your table.
-                </p>
 
-                <div class="counter-info">
+            <!-- WELCOME SECTION -->
 
-                    <span>YOUR TABLE</span>
+            <div class="welcome-section">
 
-                    <h3>QR Code Detected ✓</h3>
+                <div class="welcome-content">
 
-                    <p>Your table has been identified.</p>
+                    <span class="welcome-tag">
+                        GOOD FOOD. EASY ORDERING.
+                    </span>
+
+                    <h1>
+                        Welcome to
+                        <span>SmartDine.</span>
+                    </h1>
+
+                    <p>
+                        Discover delicious food, choose your
+                        favourites and enjoy your meal.
+                        Order directly from your table.
+                    </p>
+
+
+                    <!-- VERIFIED COUNTER INFORMATION -->
+
+                    <div class="counter-info">
+
+                        <span>YOUR TABLE</span>
+
+                        <h3>@counter.CounterName ✓</h3>
+
+                        <p>
+                            Your restaurant counter has been identified.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <!-- CUSTOMER DETAILS FORM -->
+
+                <div class="customer-form">
+
+                    <span class="step-label">
+                        STEP 01 — YOUR DETAILS
+                    </span>
+
+                    <h2>Let's get to know you</h2>
+
+                    <p class="form-description">
+                        Please enter your details to continue.
+                    </p>
+
+                    <EditForm Model="@customer"
+                              OnValidSubmit="@ContinueToMenu"
+                              FormName="CustomerDetailsForm">
+
+                        <DataAnnotationsValidator />
+
+                        <!-- CUSTOMER NAME -->
+
+                        <div class="customer-field">
+
+                            <label>Your Name</label>
+
+                            <InputText class="form-control"
+                                       @bind-Value="customer.Name"
+                                       placeholder="Enter your name"
+                                       autocomplete="name" />
+
+                            <ValidationMessage For="@(() => customer.Name)" />
+
+                        </div>
+
+
+                        <!-- MOBILE NUMBER -->
+
+                        <div class="customer-field">
+
+                            <label>Mobile Number</label>
+
+                            <InputText class="form-control"
+                                       @bind-Value="customer.Mobile"
+                                       type="tel"
+                                       inputmode="numeric"
+                                       maxlength="10"
+                                       pattern="[0-9]{10}"
+                                       autocomplete="tel"
+                                       oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"
+                                       placeholder="Enter 10 digit mobile number" />
+
+                            <ValidationMessage For="@(() => customer.Mobile)" />
+
+                        </div>
+
+
+                        <!-- NUMBER OF GUESTS -->
+
+                        <div class="customer-field">
+
+                            <label>Number of Guests</label>
+
+                            <InputSelect class="form-control"
+                                         @bind-Value="customer.Guests">
+
+                                @for (int i = 1; i <= 6; i++)
+                                {
+                                    <option value="@i">
+                                        @i @(i == 1 ? "Guest" : "Guests")
+                                    </option>
+                                }
+
+                            </InputSelect>
+
+                            <ValidationMessage For="@(() => customer.Guests)" />
+
+                        </div>
+
+
+                        <!-- DATABASE ERROR -->
+                        @if (!string.IsNullOrEmpty(customerSaveError))
+                        {
+                            <div class="qr-error">
+                                @customerSaveError
+                            </div>
+                        }
+
+
+                        <!-- SUBMIT BUTTON -->
+
+                        <button type="submit"
+                                class="continue-btn"
+                                disabled="@isSavingCustomer">
+
+                            @if (isSavingCustomer)
+                            {
+                                <span>Saving your details...</span>
+                            }
+                            else
+                            {
+                                <span>Continue to Menu →</span>
+                            }
+
+                        </button>
+
+                    </EditForm>
 
                 </div>
 
             </div>
 
-            <div class="customer-form">
 
-                <span class="step-label">
-                    STEP 01 — YOUR DETAILS
-                </span>
+            <!-- FOOTER -->
 
-                <h2>Let's get to know you</h2>
-
-                <p class="form-description">
-                    Please enter your details to continue.
-                </p>
-
-                <EditForm Model="@customer"
-                          OnValidSubmit="@ContinueToMenu"
-                          FormName="CustomerDetailsForm">
-
-                    <DataAnnotationsValidator />
-
-                    <!-- Customer Name -->
-
-                    <div class="customer-field">
-
-                        <label>Your Name</label>
-
-                        <InputText class="form-control"
-                                   @bind-Value="customer.Name"
-                                   placeholder="Enter your name"
-                                   autocomplete="name" />
-
-                        <ValidationMessage For="@(() => customer.Name)" />
-
-                    </div>
-
-                    <!-- Mobile Number -->
-
-                    <div class="customer-field">
-
-                        <label>Mobile Number</label>
-
-                        <InputText class="form-control"
-                                   @bind-Value="customer.Mobile"
-                                   type="tel"
-                                   inputmode="numeric"
-                                   maxlength="10"
-                                   pattern="[0-9]{10}"
-                                   autocomplete="tel"
-                                   oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"
-                                   placeholder="Enter 10 digit mobile number" />
-
-                        <ValidationMessage For="@(() => customer.Mobile)" />
-
-                    </div>
-
-                    <!-- Number of Guests -->
-
-                    <div class="customer-field">
-
-                        <label>Number of Guests</label>
-
-                        <InputSelect class="form-control"
-                                     @bind-Value="customer.Guests">
-
-                            @for (int i = 1; i <= 6; i++)
-                            {
-                                <option value="@i">
-                                    @i @(i == 1 ? "Guest" : "Guests")
-                                </option>
-                            }
-
-                        </InputSelect>
-
-                        <ValidationMessage For="@(() => customer.Guests)" />
-
-                    </div>
-
-                    <button type="submit" class="continue-btn">
-                        Continue to Menu →
-                    </button>
-
-                </EditForm>
-
-                @if (detailsSubmitted)
-                {
-                    <div class="popup-overlay">
-
-                        <div class="welcome-popup">
-
-                            <div class="popup-success-icon">
-                                ✓
-                            </div>
-
-                            <h2>Welcome, @customer.Name!</h2>
-
-                            <p>
-                                Your details have been submitted successfully.
-                            </p>
-
-                            <div class="popup-details">
-                                <span>Number of Guests</span>
-                                <strong>@customer.Guests</strong>
-                            </div>
-
-                            <button class="popup-button"
-                                    @onclick="CloseWelcomePopup">
-                                Continue →
-                            </button>
-
-                        </div>
-
-                    </div>
-                }
-
-            </div>
+            <footer class="customer-footer">
+                © 2026 SmartDine. All rights reserved.
+            </footer>
 
         </div>
 
-        <footer class="customer-footer">
-            © 2026 SmartDine. All rights reserved.
-        </footer>
 
-    </div>
+        <!-- WELCOME POPUP -->
+        @if (detailsSubmitted)
+        {
+            <div class="popup-overlay">
+
+                <div class="welcome-popup">
+
+                    <div class="popup-success-icon">
+                        ✓
+                    </div>
+
+                    <h2>Welcome, @customer.Name!</h2>
+
+                    <p>
+                        Your details have been saved successfully.
+                    </p>
+
+                    <div class="popup-details">
+
+                        <span>Restaurant Counter</span>
+
+                        <strong>@counter.CounterName</strong>
+
+                    </div>
+
+                    <div class="popup-details">
+
+                        <span>Number of Guests</span>
+
+                        <strong>@customer.Guests</strong>
+
+                    </div>
+
+                    <button class="popup-button"
+                            @onclick="CloseWelcomePopup">
+
+                        Continue →
+
+                    </button>
+
+                </div>
+
+            </div>
+        }
+    }
 
 </div>
 
+
 @code {
+
+    // QR TOKEN RECEIVED FROM THE URL
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+
+    // COUNTER VERIFICATION
+
+    private Counter? counter;
+
+    private bool isCheckingCounter = true;
+
+    private string? counterError;
+
+
+    // CUSTOMER FORM
+
+    private bool detailsSubmitted = false;
+
+    private bool isSavingCustomer = false;
+
+    private string? customerSaveError;
+
+    private CustomerDetails customer = new();
+
+
+    // VERIFY QR TOKEN AGAINST SQL SERVER
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isCheckingCounter = true;
+
+        counter = null;
+
+        counterError = null;
+
+        detailsSubmitted = false;
+
+        customerSaveError = null;
+
+        try
+        {
+            counter = await CounterService.GetCounterByTokenAsync(Token);
+
+            if (counter == null)
+            {
+                counterError =
+                    "This QR code is invalid or this counter is unavailable.";
+            }
+        }
+        catch (Exception)
+        {
+            counterError =
+                "We could not connect to the restaurant server. Please try again.";
+        }
+        finally
+        {
+            isCheckingCounter = false;
+        }
+    }
+
+
+    // SAVE CUSTOMER DETAILS IN SQL SERVER
+
+    private async Task ContinueToMenu()
+    {
+        if (counter == null || isSavingCustomer)
+        {
+            return;
+        }
+
+        isSavingCustomer = true;
+
+        customerSaveError = null;
+
+        detailsSubmitted = false;
+
+        try
+        {
+            // Save customer or retrieve existing CustomerId.
+            int customerId =
+                await CustomerService.SaveOrGetCustomerAsync(
+                    customer.Name,
+                    customer.Mobile,
+                    customer.Guests
+                );
+
+            // Store database customer identity.
+            CustomerSession.CustomerId = customerId;
+
+            // Store customer details.
+            CustomerSession.Name = customer.Name.Trim();
+
+            CustomerSession.Mobile = customer.Mobile.Trim();
+
+            CustomerSession.Guests = customer.Guests;
+
+            // Store the verified counter details.
+            CustomerSession.CounterId = counter.CounterId;
+
+            CustomerSession.CounterName = counter.CounterName;
+
+            // Display success popup.
+            detailsSubmitted = true;
+        }
+        catch (Exception ex)
+        {
+            customerSaveError =
+                "Unable to save customer details: " + ex.Message;
+        }
+        finally
+        {
+            isSavingCustomer = false;
+        }
+    }
+
+
+    // CLOSE POPUP AND NAVIGATE TO FOOD MENU
+
     private void CloseWelcomePopup()
     {
+        if (counter == null || CustomerSession.CustomerId <= 0)
+        {
+            return;
+        }
+
         detailsSubmitted = false;
 
         Navigation.NavigateTo(
@@ -191,36 +406,30 @@
         );
     }
 
-    [Parameter]
-    public string Token { get; set; } = string.Empty;
 
-    private bool detailsSubmitted = false;
-
-    private CustomerDetails customer = new();
-
-    private void ContinueToMenu()
-    {
-        CustomerSession.Name = customer.Name.Trim();
-        CustomerSession.Mobile = customer.Mobile;
-        CustomerSession.Guests = customer.Guests;
-
-        detailsSubmitted = true;
-    }
+    // CUSTOMER VALIDATION MODEL
 
     public class CustomerDetails
     {
         [Required(ErrorMessage = "Please enter your name.")]
+
         [StringLength(60, MinimumLength = 2,
             ErrorMessage = "Name must contain 2 to 60 characters.")]
+
         public string Name { get; set; } = "";
 
+
         [Required(ErrorMessage = "Mobile number is required.")]
+
         [RegularExpression(@"^[0-9]{10}$",
             ErrorMessage = "Enter a valid 10 digit mobile number.")]
+
         public string Mobile { get; set; } = "";
+
 
         [Range(1, 6,
             ErrorMessage = "Select between 1 and 6 guests.")]
+
         public int Guests { get; set; } = 1;
     }
 }

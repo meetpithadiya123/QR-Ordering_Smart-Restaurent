@@ -1,291 +1,366 @@
-﻿@page "/menu/{Token}"
+﻿
+@page "/menu/{Token}"
 @rendermode InteractiveServer
 @layout Smart_restaurant.Components.Layout.CustomerLayout
 
+@using Smart_restaurant.Models
+@using Microsoft.AspNetCore.Components
+
 @inject Smart_restaurant.Services.CustomerSession CustomerSession
+@inject Smart_restaurant.Services.CounterService CounterService
+@inject Smart_restaurant.Services.MenuService MenuService
+@inject NavigationManager Navigation
 
 <PageTitle>Restaurant Menu | SmartDine</PageTitle>
 
 <div class="menu-page">
 
-    <!-- HEADER -->
-
-    <header class="menu-header">
-
-        <div class="menu-brand">
-            <div class="menu-logo">SD</div>
-
-            <div>
-                <h3>SmartDine</h3>
-                <span>RESTAURANT</span>
-            </div>
+    @if (isLoading)
+    {
+        <div class="empty-food">
+            Loading your restaurant menu...
         </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="empty-food">
+            <h3>Unable to load menu</h3>
+            <p>@errorMessage</p>
 
-        <div class="table-badge">
-            <span>●</span> Table QR Verified
+            <button class="add-food-btn" @onclick="LoadMenu">
+                Try Again
+            </button>
         </div>
+    }
+    else
+    {
+        <!-- HEADER -->
 
-    </header>
+        <header class="menu-header">
 
+            <div class="menu-brand">
+                <div class="menu-logo">SD</div>
 
-    <!-- WELCOME SECTION -->
-
-    <section class="menu-hero">
-
-        <div>
-            <span class="menu-subtitle">
-                FRESH FOOD · GREAT TASTE
-            </span>
-
-            <h1>
-                Good food,
-                <span>@CustomerSession.Name!</span>
-            </h1>
-
-            <p>
-                Explore our delicious menu and choose
-                your favourite dishes.
-            </p>
-        </div>
-
-        <div class="guest-info">
-            <div>
-                <span>YOUR GUESTS</span>
-                <strong>@CustomerSession.Guests</strong>
-            </div>
-        </div>
-
-    </section>
-
-
-    <!-- MENU AND CART -->
-
-    <div class="menu-content">
-
-        <section class="food-section">
-
-            <div class="food-heading">
                 <div>
-                    <h2>Our Menu</h2>
-                    <p>Choose something delicious today.</p>
+                    <h3>SmartDine</h3>
+                    <span>RESTAURANT</span>
                 </div>
-
-                <input class="food-search"
-                       @bind="searchText"
-                       @bind:event="oninput"
-                       placeholder="Search food..." />
             </div>
 
-
-            <!-- CATEGORIES -->
-
-            <div class="category-list">
-
-                @foreach (var category in categories)
-                {
-                    <button class="category-chip @(selectedCategory == category ? "active" : "")"
-                            @onclick="() => SelectCategory(category)">
-                        @category
-                    </button>
-                }
-
+            <div class="table-badge">
+                <span>●</span>
+                @CustomerSession.CounterName
             </div>
 
+        </header>
 
-            <!-- FOOD ITEMS -->
 
-            <div class="food-grid">
+        <!-- WELCOME SECTION -->
 
-                @foreach (var item in FilteredItems)
-                {
-                    <article class="food-card" @key="item.Id">
+        <section class="menu-hero">
 
-                        <div class="food-image @item.Theme">
+            <div>
 
-                            <span class="food-emoji">
-                                @item.Emoji
-                            </span>
+                <span class="menu-subtitle">
+                    FRESH FOOD · GREAT TASTE
+                </span>
 
-                            <span class="food-tag">
-                                @item.Tag
-                            </span>
+                <h1>
+                    Good food,
+                    <span>@CustomerSession.Name!</span>
+                </h1>
 
-                        </div>
-
-                        <div class="food-details">
-
-                            <span class="food-category">
-                                @item.Category
-                            </span>
-
-                            <h3>@item.Name</h3>
-
-                            <p>@item.Description</p>
-
-                            <div class="food-bottom">
-
-                                <strong>
-                                    ₹@item.Price.ToString("0.00")
-                                </strong>
-
-                                <button class="add-food-btn"
-                                        @onclick="() => AddToCart(item)">
-                                    Add +
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                    </article>
-                }
+                <p>
+                    Explore our delicious menu and choose
+                    your favourite dishes.
+                </p>
 
             </div>
 
-            @if (!FilteredItems.Any())
-            {
-                <div class="empty-food">
-                    No food items found.
+            <div class="guest-info">
+                <div>
+                    <span>YOUR GUESTS</span>
+                    <strong>@CustomerSession.Guests</strong>
                 </div>
-            }
+            </div>
 
         </section>
 
 
-        <!-- SHOPPING CART -->
+        <!-- MENU AND CART -->
 
-        <aside class="cart-panel">
+        <div class="menu-content">
 
-            <div class="cart-heading">
+            <section class="food-section">
 
-                <h2>Your Cart</h2>
+                <div class="food-heading">
 
-                <span>@CartCount items</span>
+                    <div>
+                        <h2>Our Menu</h2>
+                        <p>Choose something delicious today.</p>
+                    </div>
 
-            </div>
-
-            @if (cart.Count == 0)
-            {
-                <div class="empty-cart">
-
-                    <div>🛒</div>
-
-                    <h3>Your cart is empty</h3>
-
-                    <p>
-                        Add delicious food from our menu.
-                    </p>
+                    <input class="food-search"
+                           @bind="searchText"
+                           @bind:event="oninput"
+                           placeholder="Search food..." />
 
                 </div>
-            }
-            else
-            {
-                <div class="cart-items">
 
-                    @foreach (var line in cart)
+
+                <!-- DYNAMIC CATEGORIES -->
+
+                <div class="category-list">
+
+                    @foreach (var category in categories)
                     {
-                        <div class="cart-item" @key="line.Item.Id">
+                        <button class="category-chip @(selectedCategory == category ? "active" : "")"
+                                @onclick="() => SelectCategory(category)">
 
-                            <div class="cart-item-info">
+                            @category
 
-                                <h4>@line.Item.Name</h4>
-
-                                <span>
-                                    ₹@line.Item.Price.ToString("0.00")
-                                </span>
-
-                            </div>
-
-                            <div class="quantity-control">
-
-                                <button @onclick="() => ChangeQuantity(line.Item, -1)">
-                                    −
-                                </button>
-
-                                <span>@line.Quantity</span>
-
-                                <button @onclick="() => ChangeQuantity(line.Item, 1)">
-                                    +
-                                </button>
-
-                            </div>
-
-                        </div>
+                        </button>
                     }
 
                 </div>
 
-                <div class="cart-total">
 
-                    <span>Subtotal</span>
+                <!-- DATABASE FOOD ITEMS -->
 
-                    <strong>₹@CartTotal.ToString("0.00")</strong>
+                <div class="food-grid">
+
+                    @foreach (var item in FilteredItems)
+                    {
+                        <article class="food-card" @key="item.MenuItemId">
+
+                            <div class="food-image @GetTheme(item.Category?.CategoryName)">
+
+                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl"
+                                         alt="@item.Name"
+                                         class="food-photo" />
+                                }
+                                else
+                                {
+                                    <span class="food-emoji">
+                                        @GetEmoji(item.Category?.CategoryName)
+                                    </span>
+                                }
+
+                                <span class="food-tag">
+                                    Available
+                                </span>
+
+                            </div>
+
+
+                            <div class="food-details">
+
+                                <span class="food-category">
+                                    @(item.Category?.CategoryName ?? "Food")
+                                </span>
+
+                                <h3>@item.Name</h3>
+
+                                <p>
+                                    @(string.IsNullOrWhiteSpace(item.Description)
+                                        ? "Freshly prepared for you."
+                                        : item.Description)
+                                </p>
+
+
+                                <div class="food-bottom">
+
+                                    <strong>
+                                        ₹@item.Price.ToString("0.00")
+                                    </strong>
+
+                                    <button class="add-food-btn"
+                                            @onclick="() => AddToCart(item)">
+
+                                        Add +
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+                    }
 
                 </div>
 
-                <button class="checkout-btn"
-                        @onclick="ReviewOrder">
-                    Review Order →
-                </button>
-            }
 
-            <p class="cart-note">
-                Taxes and other charges will be calculated
-                during checkout.
-            </p>
-
-        </aside>
-
-    </div>
-
-
-    <!-- ORDER REVIEW POPUP -->
-
-    @if (showReview)
-    {
-        <div class="review-overlay">
-
-            <div class="review-popup">
-
-                <div class="review-icon">🛍️</div>
-
-                <h2>Order Summary</h2>
-
-                <p>Check your selected food items.</p>
-
-                @foreach (var line in cart)
+                @if (!FilteredItems.Any())
                 {
-                    <div class="review-line">
-
-                        <span>
-                            @line.Item.Name × @line.Quantity
-                        </span>
-
-                        <strong>
-                            ₹@((line.Item.Price * line.Quantity).ToString("0.00"))
-                        </strong>
-
+                    <div class="empty-food">
+                        No available food items found.
                     </div>
                 }
 
-                <div class="review-total">
-                    <span>Total</span>
-                    <strong>₹@CartTotal.ToString("0.00")</strong>
+            </section>
+
+
+            <!-- SHOPPING CART -->
+
+            <aside class="cart-panel">
+
+                <div class="cart-heading">
+
+                    <h2>Your Cart</h2>
+
+                    <span>@CartCount items</span>
+
                 </div>
 
-                <div class="review-message">
-                    Your cart is ready! In the next stage,
-                    we will connect order placement to SQL Server.
-                </div>
 
-                <button class="checkout-btn"
-                        @onclick="CloseReview">
-                    Back to Menu
-                </button>
+                @if (cart.Count == 0)
+                {
+                    <div class="empty-cart">
 
-            </div>
+                        <div>🛒</div>
+
+                        <h3>Your cart is empty</h3>
+
+                        <p>
+                            Add delicious food from our menu.
+                        </p>
+
+                    </div>
+                }
+                else
+                {
+                    <div class="cart-items">
+
+                        @foreach (var line in cart)
+                        {
+                            <div class="cart-item"
+                                 @key="line.Item.MenuItemId">
+
+                                <div class="cart-item-info">
+
+                                    <h4>@line.Item.Name</h4>
+
+                                    <span>
+                                        ₹@line.Item.Price.ToString("0.00")
+                                    </span>
+
+                                </div>
+
+                                <div class="quantity-control">
+
+                                    <button @onclick="() => ChangeQuantity(line.Item, -1)">
+                                        −
+                                    </button>
+
+                                    <span>@line.Quantity</span>
+
+                                    <button @onclick="() => ChangeQuantity(line.Item, 1)">
+                                        +
+                                    </button>
+
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
+
+
+                    <div class="cart-total">
+
+                        <span>Subtotal</span>
+
+                        <strong>
+                            ₹@CartTotal.ToString("0.00")
+                        </strong>
+
+                    </div>
+
+
+                    <button class="checkout-btn"
+                            @onclick="ReviewOrder">
+
+                        Review Order →
+
+                    </button>
+
+                }
+
+
+                <p class="cart-note">
+                    Taxes and other charges will be calculated
+                    during checkout.
+                </p>
+
+            </aside>
 
         </div>
+
+
+        <!-- ORDER REVIEW POPUP -->
+
+        @if (showReview)
+        {
+            <div class="review-overlay">
+
+                <div class="review-popup">
+
+                    <div class="review-icon">🛍️</div>
+
+                    <h2>Order Summary</h2>
+
+                    <p>Check your selected food items.</p>
+
+
+                    @foreach (var line in cart)
+                    {
+                        <div class="review-line">
+
+                            <span>
+                                @line.Item.Name × @line.Quantity
+                            </span>
+
+                            <strong>
+                                ₹@((line.Item.Price * line.Quantity)
+                                    .ToString("0.00"))
+                            </strong>
+
+                        </div>
+                    }
+
+
+                    <div class="review-total">
+
+                        <span>Subtotal</span>
+
+                        <strong>
+                            ₹@CartTotal.ToString("0.00")
+                        </strong>
+
+                    </div>
+
+
+                    <div class="review-message">
+                        Your cart has been prepared successfully.
+                        Order placement and kitchen notifications
+                        are the next implementation stage.
+                    </div>
+
+
+                    <button class="checkout-btn"
+                            @onclick="CloseReview">
+
+                        Back to Menu
+
+                    </button>
+
+                </div>
+
+            </div>
+        }
     }
 
 </div>
@@ -293,9 +368,24 @@
 
 @code {
 
+    // QR TOKEN
+
     [Parameter]
     public string Token { get; set; } = "";
 
+
+    // MENU DATA
+
+    private List<MenuItem> foodItems = new();
+
+    private List<string> categories = new() { "All" };
+
+
+    // MENU STATE
+
+    private bool isLoading = true;
+
+    private string errorMessage = "";
 
     private string searchText = "";
 
@@ -304,114 +394,111 @@
     private bool showReview = false;
 
 
-    private string[] categories =
-    {
-        "All",
-        "Pizza",
-        "Burgers",
-        "Sides",
-        "Drinks",
-        "Desserts"
-    };
-
-
-    private List<FoodItem> foodItems = new()
-    {
-        new FoodItem
-        {
-            Id = 1,
-            Name = "Paneer Tikka Pizza",
-            Category = "Pizza",
-            Description = "Fresh paneer, cheese and vegetables.",
-            Price = 249,
-            Emoji = "🍕",
-            Tag = "Bestseller",
-            Theme = "pizza-theme"
-        },
-
-        new FoodItem
-        {
-            Id = 2,
-            Name = "Veg Burger",
-            Category = "Burgers",
-            Description = "Crispy patty with fresh vegetables.",
-            Price = 119,
-            Emoji = "🍔",
-            Tag = "Popular",
-            Theme = "burger-theme"
-        },
-
-        new FoodItem
-        {
-            Id = 3,
-            Name = "French Fries",
-            Category = "Sides",
-            Description = "Golden crispy salted fries.",
-            Price = 99,
-            Emoji = "🍟",
-            Tag = "Crispy",
-            Theme = "fries-theme"
-        },
-
-        new FoodItem
-        {
-            Id = 4,
-            Name = "Cold Coffee",
-            Category = "Drinks",
-            Description = "Chilled creamy coffee.",
-            Price = 89,
-            Emoji = "🥤",
-            Tag = "Refreshing",
-            Theme = "drink-theme"
-        },
-
-        new FoodItem
-        {
-            Id = 5,
-            Name = "Chocolate Brownie",
-            Category = "Desserts",
-            Description = "Rich chocolate brownie.",
-            Price = 129,
-            Emoji = "🍫",
-            Tag = "Sweet",
-            Theme = "dessert-theme"
-        },
-
-        new FoodItem
-        {
-            Id = 6,
-            Name = "Margherita Pizza",
-            Category = "Pizza",
-            Description = "Classic cheese pizza.",
-            Price = 199,
-            Emoji = "🍕",
-            Tag = "Classic",
-            Theme = "pizza-theme"
-        }
-    };
-
+    // CART
 
     private List<CartLine> cart = new();
 
 
-    private IEnumerable<FoodItem> FilteredItems =>
+    // LOAD AND VERIFY CUSTOMER/TABLE
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadMenu();
+    }
+
+
+    private async Task LoadMenu()
+    {
+        isLoading = true;
+
+        errorMessage = "";
+
+        showReview = false;
+
+        try
+        {
+            // Verify that the customer has registered.
+            if (CustomerSession.CustomerId <= 0 ||
+                CustomerSession.CounterId <= 0)
+            {
+                Navigation.NavigateTo(
+                    $"/table/{Uri.EscapeDataString(Token)}"
+                );
+
+                return;
+            }
+
+            // Verify the QR token again.
+            var verifiedCounter =
+                await CounterService.GetCounterByTokenAsync(Token);
+
+            if (verifiedCounter == null ||
+                verifiedCounter.CounterId != CustomerSession.CounterId)
+            {
+                Navigation.NavigateTo(
+                    $"/table/{Uri.EscapeDataString(Token)}"
+                );
+
+                return;
+            }
+
+            // Load actual menu items from SQL Server.
+            foodItems = await MenuService.GetAvailableMenuItemsAsync();
+
+            // Build categories from database records.
+            categories = new List<string> { "All" };
+
+            categories.AddRange(
+                foodItems
+                    .Where(item => item.Category != null)
+                    .Select(item => item.Category!.CategoryName)
+                    .Distinct()
+                    .OrderBy(name => name)
+            );
+
+            selectedCategory = "All";
+
+            cart.Clear();
+        }
+        catch (Exception ex)
+        {
+            errorMessage =
+                "Unable to load menu: " + ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
+    // FILTER MENU ITEMS
+
+    private IEnumerable<MenuItem> FilteredItems =>
         foodItems.Where(item =>
             (selectedCategory == "All" ||
-             item.Category == selectedCategory)
+             item.Category?.CategoryName == selectedCategory)
             &&
             (string.IsNullOrWhiteSpace(searchText) ||
-             item.Name.Contains(searchText,
+             item.Name.Contains(
+                 searchText,
                  StringComparison.OrdinalIgnoreCase))
         );
 
 
-    private int CartCount =>
-        cart.Sum(item => item.Quantity);
+    // CART COUNT
 
+    private int CartCount =>
+        cart.Sum(line => line.Quantity);
+
+
+    // CART SUBTOTAL
 
     private decimal CartTotal =>
-        cart.Sum(item => item.Item.Price * item.Quantity);
+        cart.Sum(line => line.Item.Price * line.Quantity);
 
+
+    // CATEGORY FILTER
 
     private void SelectCategory(string category)
     {
@@ -419,10 +506,15 @@
     }
 
 
-    private void AddToCart(FoodItem item)
+    // ADD FOOD TO CART
+
+    private void AddToCart(MenuItem item)
     {
+        if (!item.IsAvailable)
+            return;
+
         var existing = cart.FirstOrDefault(
-            x => x.Item.Id == item.Id
+            line => line.Item.MenuItemId == item.MenuItemId
         );
 
         if (existing != null)
@@ -440,10 +532,12 @@
     }
 
 
-    private void ChangeQuantity(FoodItem item, int change)
+    // CHANGE QUANTITY
+
+    private void ChangeQuantity(MenuItem item, int change)
     {
         var existing = cart.FirstOrDefault(
-            x => x.Item.Id == item.Id
+            line => line.Item.MenuItemId == item.MenuItemId
         );
 
         if (existing == null)
@@ -458,8 +552,13 @@
     }
 
 
+    // REVIEW ORDER
+
     private void ReviewOrder()
     {
+        if (cart.Count == 0)
+            return;
+
         showReview = true;
     }
 
@@ -470,23 +569,44 @@
     }
 
 
-    private class FoodItem
+    // CATEGORY THEME
+
+    private string GetTheme(string? category)
     {
-        public int Id { get; set; }
-        public string Name { get; set; } = "";
-        public string Category { get; set; } = "";
-        public string Description { get; set; } = "";
-        public decimal Price { get; set; }
-        public string Emoji { get; set; } = "";
-        public string Tag { get; set; } = "";
-        public string Theme { get; set; } = "";
+        return category?.ToLowerInvariant() switch
+        {
+            "pizza" => "pizza-theme",
+            "burgers" => "burger-theme",
+            "sides" => "fries-theme",
+            "drinks" => "drink-theme",
+            "desserts" => "dessert-theme",
+            _ => "pizza-theme"
+        };
     }
 
+
+    // CATEGORY EMOJI FALLBACK
+
+    private string GetEmoji(string? category)
+    {
+        return category?.ToLowerInvariant() switch
+        {
+            "pizza" => "🍕",
+            "burgers" => "🍔",
+            "sides" => "🍟",
+            "drinks" => "🥤",
+            "desserts" => "🍫",
+            _ => "🍽️"
+        };
+    }
+
+
+    // CART LINE MODEL
 
     private class CartLine
     {
-        public FoodItem Item { get; set; } = new();
+        public MenuItem Item { get; set; } = new();
+
         public int Quantity { get; set; }
     }
-
 }
