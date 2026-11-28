@@ -10,6 +10,7 @@ namespace Smart_restaurant.Data
             : base(options)
         {
         }
+        public DbSet<WaiterCall> WaiterCalls => Set<WaiterCall>();
 
         public DbSet<Counter> Counters => Set<Counter>();
 
@@ -102,6 +103,34 @@ namespace Smart_restaurant.Data
                 .WithMany(m => m.OrderItems)
                 .HasForeignKey(i => i.MenuItemId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // WAITER CALL CONFIGURATION
+
+            modelBuilder.Entity<WaiterCall>()
+                .HasIndex(w => new
+                {
+                    w.CounterId,
+                    w.Status,
+                    w.CreatedAtUtc
+                });
+
+            modelBuilder.Entity<WaiterCall>()
+                .HasOne(w => w.RestaurantOrder)
+                .WithMany()
+                .HasForeignKey(w => w.RestaurantOrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WaiterCall>()
+                .HasOne(w => w.Customer)
+                .WithMany()
+                .HasForeignKey(w => w.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WaiterCall>()
+                .HasOne(w => w.Counter)
+                .WithMany()
+                .HasForeignKey(w => w.CounterId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

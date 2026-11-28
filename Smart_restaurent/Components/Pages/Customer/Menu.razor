@@ -1,14 +1,13 @@
-﻿
 @page "/menu/{Token}"
-@rendermode InteractiveServer
 @layout Smart_restaurant.Components.Layout.CustomerLayout
 
 @using Smart_restaurant.Models
-@using Microsoft.AspNetCore.Components
+@using Smart_restaurant.Services
 
-@inject Smart_restaurant.Services.CustomerSession CustomerSession
-@inject Smart_restaurant.Services.CounterService CounterService
-@inject Smart_restaurant.Services.MenuService MenuService
+@inject CustomerSession CustomerSession
+@inject CounterService CounterService
+@inject MenuService MenuService
+@inject OrderService OrderService
 @inject NavigationManager Navigation
 
 <PageTitle>Restaurant Menu | SmartDine</PageTitle>
@@ -27,7 +26,9 @@
             <h3>Unable to load menu</h3>
             <p>@errorMessage</p>
 
-            <button class="add-food-btn" @onclick="LoadMenu">
+            <button type="button"
+                    class="add-food-btn"
+                    @onclick="LoadMenu">
                 Try Again
             </button>
         </div>
@@ -39,12 +40,14 @@
         <header class="menu-header">
 
             <div class="menu-brand">
+
                 <div class="menu-logo">SD</div>
 
                 <div>
                     <h3>SmartDine</h3>
                     <span>RESTAURANT</span>
                 </div>
+
             </div>
 
             <div class="table-badge">
@@ -53,6 +56,77 @@
             </div>
 
         </header>
+
+
+        <!-- LIVE CART SUMMARY -->
+
+        @if (cart.Count > 0)
+        {
+            <section class="cart-live-summary">
+
+                <div class="cart-live-header">
+
+                    <div class="cart-live-title">
+
+                        <span class="cart-live-icon">🛒</span>
+
+                        <div>
+                            <h3>Your Selected Items</h3>
+                            <p>@CartCount items added to your cart</p>
+                        </div>
+
+                    </div>
+
+                    <span class="cart-live-count">
+                        @CartCount ITEMS
+                    </span>
+
+                </div>
+
+                <div class="cart-live-items">
+
+                    @foreach (var line in cart)
+                    {
+                        <div class="cart-live-item"
+                             @key="line.Item.MenuItemId">
+
+                            <div class="cart-live-item-info">
+
+                                <strong>@line.Item.Name</strong>
+
+                                <span>
+                                    ₹@line.Item.Price.ToString("0.00")
+                                    × @line.Quantity
+                                </span>
+
+                            </div>
+
+                            <strong class="cart-live-line-total">
+                                ₹@((line.Item.Price * line.Quantity).ToString("0.00"))
+                            </strong>
+
+                        </div>
+                    }
+
+                </div>
+
+                <div class="cart-live-footer">
+
+                    <div>
+                        <span>Cart Subtotal</span>
+                        <strong>₹@CartTotal.ToString("0.00")</strong>
+                    </div>
+
+                    <button type="button"
+                            class="cart-live-checkout"
+                            @onclick="ReviewOrder">
+                        Review Cart →
+                    </button>
+
+                </div>
+
+            </section>
+        }
 
 
         <!-- WELCOME SECTION -->
@@ -78,10 +152,12 @@
             </div>
 
             <div class="guest-info">
+
                 <div>
                     <span>YOUR GUESTS</span>
                     <strong>@CustomerSession.Guests</strong>
                 </div>
+
             </div>
 
         </section>
@@ -108,13 +184,14 @@
                 </div>
 
 
-                <!-- DYNAMIC CATEGORIES -->
+                <!-- CATEGORIES -->
 
                 <div class="category-list">
 
                     @foreach (var category in categories)
                     {
-                        <button class="category-chip @(selectedCategory == category ? "active" : "")"
+                        <button type="button"
+                                class="category-chip @(selectedCategory == category ? "active" : "")"
                                 @onclick="() => SelectCategory(category)">
 
                             @category
@@ -125,13 +202,14 @@
                 </div>
 
 
-                <!-- DATABASE FOOD ITEMS -->
+                <!-- FOOD ITEMS -->
 
                 <div class="food-grid">
 
                     @foreach (var item in FilteredItems)
                     {
-                        <article class="food-card" @key="item.MenuItemId">
+                        <article class="food-card"
+                                 @key="item.MenuItemId">
 
                             <div class="food-image @GetTheme(item.Category?.CategoryName)">
 
@@ -154,7 +232,6 @@
 
                             </div>
 
-
                             <div class="food-details">
 
                                 <span class="food-category">
@@ -169,18 +246,16 @@
                                         : item.Description)
                                 </p>
 
-
                                 <div class="food-bottom">
 
                                     <strong>
                                         ₹@item.Price.ToString("0.00")
                                     </strong>
 
-                                    <button class="add-food-btn"
+                                    <button type="button"
+                                            class="add-food-btn"
                                             @onclick="() => AddToCart(item)">
-
                                         Add +
-
                                     </button>
 
                                 </div>
@@ -214,7 +289,6 @@
                     <span>@CartCount items</span>
 
                 </div>
-
 
                 @if (cart.Count == 0)
                 {
@@ -251,13 +325,16 @@
 
                                 <div class="quantity-control">
 
-                                    <button @onclick="() => ChangeQuantity(line.Item, -1)">
+                                    <button type="button"
+                                            @onclick="() => ChangeQuantity(line.Item, -1)">
                                         −
                                     </button>
 
                                     <span>@line.Quantity</span>
 
-                                    <button @onclick="() => ChangeQuantity(line.Item, 1)">
+                                    <button type="button"
+                                            @onclick="() => ChangeQuantity(line.Item, 1)"
+                                            disabled="@(line.Quantity >= 99)">
                                         +
                                     </button>
 
@@ -267,7 +344,6 @@
                         }
 
                     </div>
-
 
                     <div class="cart-total">
 
@@ -279,16 +355,12 @@
 
                     </div>
 
-
-                    <button class="checkout-btn"
+                    <button type="button"
+                            class="checkout-btn"
                             @onclick="ReviewOrder">
-
                         Review Order →
-
                     </button>
-
                 }
-
 
                 <p class="cart-note">
                     Taxes and other charges will be calculated
@@ -314,7 +386,6 @@
 
                     <p>Check your selected food items.</p>
 
-
                     @foreach (var line in cart)
                     {
                         <div class="review-line">
@@ -324,13 +395,11 @@
                             </span>
 
                             <strong>
-                                ₹@((line.Item.Price * line.Quantity)
-                                    .ToString("0.00"))
+                                ₹@((line.Item.Price * line.Quantity).ToString("0.00"))
                             </strong>
 
                         </div>
                     }
-
 
                     <div class="review-total">
 
@@ -342,18 +411,123 @@
 
                     </div>
 
+                    @if (!string.IsNullOrEmpty(orderError))
+                    {
+                        <div class="review-message">
+                            @orderError
+                        </div>
+                    }
 
                     <div class="review-message">
-                        Your cart has been prepared successfully.
-                        Order placement and kitchen notifications
-                        are the next implementation stage.
+                        Tax is currently set to ₹0.
+                        Your order total is calculated using
+                        the latest database prices.
+                    </div>
+
+                    <!-- ACTION BUTTONS -->
+
+                    <div class="review-action-buttons">
+
+                        <button type="button"
+                                class="review-confirm-btn"
+                                @onclick="PlaceOrder"
+                                disabled="@isPlacingOrder">
+
+                            @if (isPlacingOrder)
+                            {
+                                <span>Placing Order...</span>
+                            }
+                            else
+                            {
+                                <span>✓ Confirm & Place Order</span>
+                            }
+
+                        </button>
+
+                        <button type="button"
+                                class="review-back-btn"
+                                @onclick="CloseReview"
+                                disabled="@isPlacingOrder">
+
+                            ← Back to Menu
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+
+        <!-- =====================================
+             ORDER CONFIRMATION POPUP
+        ====================================== -->
+
+        @if (showOrderConfirmation && orderReceipt != null)
+        {
+            <div class="review-overlay">
+
+                <div class="review-popup">
+
+                    <div class="popup-success-icon">
+                        ✓
+                    </div>
+
+                    <h2>Order Placed Successfully!</h2>
+
+                    <p>
+                        Your order has been saved successfully.
+                    </p>
+
+
+                    <div class="review-line">
+
+                        <span>Order Number</span>
+
+                        <strong>
+                            @orderReceipt.OrderNumber
+                        </strong>
+
                     </div>
 
 
-                    <button class="checkout-btn"
-                            @onclick="CloseReview">
+                    <div class="review-line">
 
-                        Back to Menu
+                        <span>Restaurant Table</span>
+
+                        <strong>
+                            @orderReceipt.CounterName
+                        </strong>
+
+                    </div>
+
+
+                    <div class="review-total">
+
+                        <span>Order Total</span>
+
+                        <strong>
+                            ₹@orderReceipt.TotalAmount.ToString("0.00")
+                        </strong>
+
+                    </div>
+
+
+                    <div class="review-message">
+                        Order status: Placed.
+
+                        Your order has been saved in the restaurant
+                        database.
+                    </div>
+
+
+                    <button type="button"
+                            class="checkout-btn"
+                            @onclick="ContinueToOrderStatus">
+
+                        Continue →
 
                     </button>
 
@@ -361,6 +535,7 @@
 
             </div>
         }
+
     }
 
 </div>
@@ -368,20 +543,26 @@
 
 @code {
 
+    // =========================================
     // QR TOKEN
+    // =========================================
 
     [Parameter]
     public string Token { get; set; } = "";
 
 
+    // =========================================
     // MENU DATA
+    // =========================================
 
     private List<MenuItem> foodItems = new();
 
     private List<string> categories = new() { "All" };
 
 
+    // =========================================
     // MENU STATE
+    // =========================================
 
     private bool isLoading = true;
 
@@ -391,15 +572,32 @@
 
     private string selectedCategory = "All";
 
-    private bool showReview = false;
 
-
-    // CART
+    // =========================================
+    // CART STATE
+    // =========================================
 
     private List<CartLine> cart = new();
 
+    private bool showReview = false;
 
-    // LOAD AND VERIFY CUSTOMER/TABLE
+
+    // =========================================
+    // ORDER STATE
+    // =========================================
+
+    private bool isPlacingOrder = false;
+
+    private string? orderError;
+
+    private bool showOrderConfirmation = false;
+
+    private RestaurantOrderReceipt? orderReceipt;
+
+
+    // =========================================
+    // LOAD MENU
+    // =========================================
 
     protected override async Task OnParametersSetAsync()
     {
@@ -415,9 +613,12 @@
 
         showReview = false;
 
+        orderError = null;
+
         try
         {
-            // Verify that the customer has registered.
+            // Verify customer registration.
+
             if (CustomerSession.CustomerId <= 0 ||
                 CustomerSession.CounterId <= 0)
             {
@@ -428,11 +629,15 @@
                 return;
             }
 
-            // Verify the QR token again.
+
+            // Verify QR token against SQL Server.
+
             var verifiedCounter =
                 await CounterService.GetCounterByTokenAsync(Token);
 
+
             if (verifiedCounter == null ||
+                !verifiedCounter.IsActive ||
                 verifiedCounter.CounterId != CustomerSession.CounterId)
             {
                 Navigation.NavigateTo(
@@ -442,10 +647,15 @@
                 return;
             }
 
-            // Load actual menu items from SQL Server.
-            foodItems = await MenuService.GetAvailableMenuItemsAsync();
+
+            // Load available food items from SQL Server.
+
+            foodItems =
+                await MenuService.GetAvailableMenuItemsAsync();
+
 
             // Build categories from database records.
+
             categories = new List<string> { "All" };
 
             categories.AddRange(
@@ -456,14 +666,18 @@
                     .OrderBy(name => name)
             );
 
+
             selectedCategory = "All";
 
+            searchText = "";
+
             cart.Clear();
+
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             errorMessage =
-                "Unable to load menu: " + ex.Message;
+                "Unable to load menu from SQL Server. Please try again.";
         }
         finally
         {
@@ -472,33 +686,42 @@
     }
 
 
+    // =========================================
     // FILTER MENU ITEMS
+    // =========================================
 
     private IEnumerable<MenuItem> FilteredItems =>
         foodItems.Where(item =>
-            (selectedCategory == "All" ||
-             item.Category?.CategoryName == selectedCategory)
+            (
+                selectedCategory == "All" ||
+                item.Category?.CategoryName == selectedCategory
+            )
             &&
-            (string.IsNullOrWhiteSpace(searchText) ||
-             item.Name.Contains(
-                 searchText,
-                 StringComparison.OrdinalIgnoreCase))
+            (
+                string.IsNullOrWhiteSpace(searchText) ||
+                item.Name.Contains(
+                    searchText,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
         );
 
 
-    // CART COUNT
+    // =========================================
+    // CART CALCULATIONS
+    // =========================================
 
     private int CartCount =>
         cart.Sum(line => line.Quantity);
 
 
-    // CART SUBTOTAL
-
     private decimal CartTotal =>
         cart.Sum(line => line.Item.Price * line.Quantity);
 
 
+    // =========================================
     // CATEGORY FILTER
+    // =========================================
 
     private void SelectCategory(string category)
     {
@@ -506,7 +729,9 @@
     }
 
 
+    // =========================================
     // ADD FOOD TO CART
+    // =========================================
 
     private void AddToCart(MenuItem item)
     {
@@ -519,7 +744,10 @@
 
         if (existing != null)
         {
-            existing.Quantity++;
+            if (existing.Quantity < 99)
+            {
+                existing.Quantity++;
+            }
         }
         else
         {
@@ -532,7 +760,9 @@
     }
 
 
+    // =========================================
     // CHANGE QUANTITY
+    // =========================================
 
     private void ChangeQuantity(MenuItem item, int change)
     {
@@ -543,7 +773,12 @@
         if (existing == null)
             return;
 
-        existing.Quantity += change;
+        int newQuantity = existing.Quantity + change;
+
+        if (newQuantity > 99)
+            return;
+
+        existing.Quantity = newQuantity;
 
         if (existing.Quantity <= 0)
         {
@@ -552,12 +787,16 @@
     }
 
 
+    // =========================================
     // REVIEW ORDER
+    // =========================================
 
     private void ReviewOrder()
     {
-        if (cart.Count == 0)
+        if (cart.Count == 0 || isPlacingOrder)
             return;
+
+        orderError = null;
 
         showReview = true;
     }
@@ -565,11 +804,112 @@
 
     private void CloseReview()
     {
+        if (isPlacingOrder)
+            return;
+
         showReview = false;
+
+        orderError = null;
     }
 
 
+    // =========================================
+    // PLACE ORDER IN SQL SERVER
+    // =========================================
+
+    private async Task PlaceOrder()
+    {
+        if (isPlacingOrder || cart.Count == 0)
+            return;
+
+        if (CustomerSession.CustomerId <= 0 ||
+            CustomerSession.CounterId <= 0)
+        {
+            orderError =
+                "Your customer session has expired. Please scan your table QR code again.";
+
+            return;
+        }
+
+        isPlacingOrder = true;
+
+        orderError = null;
+
+        try
+        {
+            // Prepare item IDs and quantities.
+
+            var requestedItems = cart
+                .Select(line => new OrderItemRequest
+                {
+                    MenuItemId = line.Item.MenuItemId,
+                    Quantity = line.Quantity
+                })
+                .ToList();
+
+
+            // Save order and order items in SQL Server.
+
+            var receipt = await OrderService.PlaceOrderAsync(
+                Token,
+                CustomerSession.CustomerId,
+                CustomerSession.CounterId,
+                requestedItems
+            );
+
+
+            // Clear cart after successful order placement.
+
+            cart.Clear();
+
+            showReview = false;
+
+
+            // Show order confirmation popup before redirecting.
+
+            orderReceipt = receipt;
+
+            showOrderConfirmation = true;
+
+        }
+        catch (InvalidOperationException ex)
+        {
+            orderError = ex.Message;
+        }
+        catch (Exception)
+        {
+            orderError =
+                "Unable to place your order. Please try again or contact restaurant staff.";
+        }
+        finally
+        {
+            isPlacingOrder = false;
+        }
+    }
+
+
+    private void ContinueToOrderStatus()
+    {
+        if (orderReceipt == null)
+        {
+            return;
+        }
+
+        int orderId = orderReceipt.RestaurantOrderId;
+
+        showOrderConfirmation = false;
+
+        orderReceipt = null;
+
+        Navigation.NavigateTo(
+            $"/order-status/{orderId}/{Uri.EscapeDataString(Token)}"
+        );
+    }
+
+
+    // =========================================
     // CATEGORY THEME
+    // =========================================
 
     private string GetTheme(string? category)
     {
@@ -585,7 +925,9 @@
     }
 
 
-    // CATEGORY EMOJI FALLBACK
+    // =========================================
+    // CATEGORY EMOJI
+    // =========================================
 
     private string GetEmoji(string? category)
     {
@@ -601,7 +943,9 @@
     }
 
 
-    // CART LINE MODEL
+    // =========================================
+    // CART MODEL
+    // =========================================
 
     private class CartLine
     {
@@ -609,4 +953,5 @@
 
         public int Quantity { get; set; }
     }
+
 }

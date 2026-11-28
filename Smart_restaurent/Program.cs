@@ -4,40 +4,54 @@ using Smart_restaurant.Data;
 using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// QuestPDF community license
 QuestPDF.Settings.License = LicenseType.Community;
 
+// Database connection
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
 
-
+// Register application services
 builder.Services.AddScoped<Smart_restaurant.Services.CustomerSession>();
 builder.Services.AddScoped<Smart_restaurant.Services.CounterQrService>();
 builder.Services.AddScoped<Smart_restaurant.Services.CounterService>();
 builder.Services.AddScoped<Smart_restaurant.Services.QrPdfService>();
+
 builder.Services.AddScoped<Smart_restaurant.Services.CustomerService>();
 builder.Services.AddScoped<Smart_restaurant.Services.MenuService>();
+builder.Services.AddScoped<Smart_restaurant.Services.OrderService>();
 
-// Add services to the container.
+builder.Services.AddScoped<Smart_restaurant.Services.OrderTrackingService>();
+builder.Services.AddScoped<Smart_restaurant.Services.WaiterCallService>();
+builder.Services.AddScoped<Smart_restaurant.Services.KitchenOrderService>();
+
+// Blazor Interactive Server
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Configure HTTP request pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+
+app.UseStatusCodePagesWithReExecute(
+    "/not-found",
+    createScopeForStatusCodePages: true
+);
+
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
+// QR Code PDF download endpoint
 app.MapGet("/download-qr-pdf", async (
     HttpContext context,
     Smart_restaurant.Services.CounterQrService qrService,
@@ -48,14 +62,13 @@ app.MapGet("/download-qr-pdf", async (
 
     try
     {
-        // Read the existing six QR tokens.
-        var qrCodes =
-            await qrService.GetExistingSixQrCodesAsync(baseUrl);
+        // Get the existing six QR codes without generating new tokens
+        var qrCodes = await qrService.GetExistingSixQrCodesAsync(baseUrl);
 
-        // Generate the six-page PDF.
+        // Generate PDF
         byte[] pdfBytes = pdfService.GeneratePdf(qrCodes);
 
-        // Return the PDF as a downloadable file.
+        // Download PDF
         return Results.File(
             pdfBytes,
             "application/pdf",
@@ -72,7 +85,10 @@ app.MapGet("/download-qr-pdf", async (
     }
 });
 
+// Static files
 app.MapStaticAssets();
+
+// Blazor components and Interactive Server rendering
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

@@ -239,6 +239,42 @@ namespace Smart_restaurent.Migrations
                     b.ToTable("RestaurantOrders");
                 });
 
+            modelBuilder.Entity("Smart_restaurant.Models.WaiterCall", b =>
+                {
+                    b.Property<int>("WaiterCallId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("WaiterCallId"));
+
+                    b.Property<int>("CounterId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RestaurantOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("WaiterCallId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("RestaurantOrderId");
+
+                    b.HasIndex("CounterId", "Status", "CreatedAtUtc");
+
+                    b.ToTable("WaiterCalls");
+                });
+
             modelBuilder.Entity("Smart_restaurant.Models.MenuItem", b =>
                 {
                     b.HasOne("Smart_restaurant.Models.Category", "Category")
@@ -285,6 +321,33 @@ namespace Smart_restaurent.Migrations
                     b.Navigation("Counter");
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("Smart_restaurant.Models.WaiterCall", b =>
+                {
+                    b.HasOne("Smart_restaurant.Models.Counter", "Counter")
+                        .WithMany()
+                        .HasForeignKey("CounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smart_restaurant.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smart_restaurant.Models.RestaurantOrder", "RestaurantOrder")
+                        .WithMany()
+                        .HasForeignKey("RestaurantOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Counter");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("RestaurantOrder");
                 });
 
             modelBuilder.Entity("Smart_restaurant.Models.Category", b =>

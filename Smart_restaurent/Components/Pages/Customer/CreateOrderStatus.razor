@@ -1,0 +1,554 @@
+﻿@page "/order-status/{OrderId:int}/{Token}"
+@layout Smart_restaurant.Components.Layout.CustomerLayout
+
+@using Smart_restaurant.Models
+@using Smart_restaurant.Services
+
+@implements IAsyncDisposable
+
+@inject CustomerSession CustomerSession
+@inject OrderTrackingService TrackingService
+@inject WaiterCallService WaiterCallService
+@inject NavigationManager Navigation
+
+<PageTitle>Order Tracking | SmartDine</PageTitle>
+
+<div class="order-status-page">
+
+    @if (isLoading)
+    {
+        <div class="status-loading">
+            <div class="status-spinner"></div>
+            <h2>Loading your order...</h2>
+            <p>Please wait.</p>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(pageError))
+    {
+        <div class="status-error">
+            <h2>Unable to open your order</h2>
+            <p>@pageError</p>
+        </div>
+    }
+    else if (order != null)
+    {
+        <!-- HEADER -->
+
+        <header class="status-header">
+
+            <div class="status-brand">
+
+                <div class="status-logo">SD</div>
+
+                <div>
+                    <h3>SmartDine</h3>
+                    <span>RESTAURANT</span>
+                </div>
+
+            </div>
+
+            <span class="status-table-badge">
+                @order.CounterName
+            </span>
+
+        </header>
+
+
+        <main class="status-main">
+
+            <!-- SUCCESS MESSAGE -->
+
+            <section class="status-success">
+
+                <div class="status-success-icon">
+                    ✓
+                </div>
+
+                <span class="status-eyebrow">
+                    ORDER SUCCESSFULLY PLACED
+                </span>
+
+                <h1>Thank you, @order.CustomerName!</h1>
+
+                <p>
+                    Your order has been received.
+                    We are getting everything ready for you.
+                </p>
+
+                <span class="status-number">
+                    ORDER #@order.OrderNumber
+                </span>
+
+            </section>
+
+
+            <!-- SIX MINUTE COUNTDOWN -->
+
+            <section class="preparation-card">
+
+                <div class="preparation-top">
+
+                    <div>
+                        <span class="preparation-label">
+                            ESTIMATED PREPARATION TIME
+                        </span>
+
+                        <h2>Your meal is on its way!</h2>
+                    </div>
+
+                    <div class="timer-icon">
+                        ⏱
+                    </div>
+
+                </div>
+
+
+                <div class="timer-display">
+
+                    <span class="timer-number">
+                        @CountdownText
+                    </span>
+
+                    <span class="timer-caption">
+                        MINUTES : SECONDS
+                    </span>
+
+                </div>
+
+
+                <div class="countdown-track">
+
+                    <div class="countdown-fill"
+                         style="@($"width: {CountdownPercent:0.##}%")">
+                    </div>
+
+                </div>
+
+
+                @if (RemainingTime > TimeSpan.Zero)
+                {
+                    <p class="countdown-message">
+                        Please relax while our kitchen prepares
+                        your delicious food.
+                    </p>
+                }
+                else
+                {
+                    <p class="countdown-expired">
+                        Your estimated six-minute waiting window
+                        has passed. Please contact our staff for an update.
+                    </p>
+                }
+
+            </section>
+
+
+            <!-- ORDER DETAILS -->
+
+            <section class="order-details-card">
+
+                <div class="order-details-heading">
+
+                    <div>
+                        <span>YOUR ORDER</span>
+                        <h2>Order Details</h2>
+                    </div>
+
+                    <span class="placed-status">
+                        @order.Status
+                    </span>
+
+                </div>
+
+
+                <!-- ORDER INFORMATION -->
+
+                <div class="order-info-grid">
+
+                    <div>
+                        <span>ORDER NUMBER</span>
+                        <strong>@order.OrderNumber</strong>
+                    </div>
+
+                    <div>
+                        <span>YOUR TABLE</span>
+                        <strong>@order.CounterName</strong>
+                    </div>
+
+                    <div>
+                        <span>CUSTOMER</span>
+                        <strong>@order.CustomerName</strong>
+                    </div>
+
+                    <div>
+                        <span>ORDER TIME</span>
+                        <strong>
+                            @order.OrderedAtUtc.ToString("dd MMM yyyy, hh:mm tt")
+                            UTC
+                        </strong>
+                    </div>
+
+                </div>
+
+
+                <div class="order-items-heading">
+                    Ordered Items
+                </div>
+
+
+                <!-- FOOD ITEM DETAILS -->
+
+                @foreach (var item in order.Items)
+                {
+                    <div class="status-order-item">
+
+                        <div class="status-item-quantity">
+                            @item.Quantity ×
+                        </div>
+
+                        <div class="status-item-information">
+                            <strong>@item.ItemName</strong>
+
+                            <span>
+                                ₹@item.UnitPrice.ToString("0.00")
+                                each
+                            </span>
+                        </div>
+
+                        <strong class="status-item-total">
+                            ₹@item.LineTotal.ToString("0.00")
+                        </strong>
+
+                    </div>
+                }
+
+
+                <!-- TOTAL -->
+
+                <div class="order-price-summary">
+
+                    <div>
+                        <span>Subtotal</span>
+                        <strong>₹@order.Subtotal.ToString("0.00")</strong>
+                    </div>
+
+                    <div>
+                        <span>Tax</span>
+                        <strong>₹@order.TaxAmount.ToString("0.00")</strong>
+                    </div>
+
+                    <div class="status-grand-total">
+                        <span>Total Amount</span>
+                        <strong>₹@order.TotalAmount.ToString("0.00")</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- CALL WAITER -->
+
+            <section class="call-waiter-section">
+
+                <div class="call-waiter-content">
+
+                    <span class="call-waiter-eyebrow">
+                        NEED ANYTHING?
+                    </span>
+
+                    <h2>We're here to help!</h2>
+
+                    <p>
+                        Need water, assistance or anything else?
+                        Request a waiter directly from your table.
+                    </p>
+
+                </div>
+
+
+                <button type="button"
+                        class="call-waiter-button"
+                        @onclick="CallWaiter"
+                        disabled="@isCallingWaiter">
+
+                    @if (isCallingWaiter)
+                    {
+                        <span>Sending request...</span>
+                    }
+                    else
+                    {
+                        <span class="call-button-icon">♧</span>
+                        <span>CALL WAITER</span>
+                    }
+
+                </button>
+
+
+                @if (!string.IsNullOrWhiteSpace(waiterCallMessage))
+                {
+                    <div class="waiter-call-success">
+                        ✓ @waiterCallMessage
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(waiterCallError))
+                {
+                    <div class="waiter-call-error">
+                        @waiterCallError
+                    </div>
+                }
+
+            </section>
+
+
+            <!-- FOOTER -->
+
+            <footer class="status-footer">
+
+                <div class="footer-brand">
+                    <strong>SmartDine.</strong>
+                    <span>GOOD FOOD. GREAT EXPERIENCE.</span>
+                </div>
+
+                <p>Thank you for dining with us!</p>
+
+            </footer>
+
+        </main>
+    }
+
+</div>
+
+
+@code {
+
+    // ROUTE PARAMETERS
+
+    [Parameter]
+    public int OrderId { get; set; }
+
+    [Parameter]
+    public string Token { get; set; } = "";
+
+
+    // PAGE DATA
+
+    private CustomerOrderDetails? order;
+
+    private bool isLoading = true;
+
+    private string? pageError;
+
+
+    // COUNTDOWN
+
+    private CancellationTokenSource? timerCancellation;
+
+    private Task? timerTask;
+
+
+    // WAITER CALL STATE
+
+    private bool isCallingWaiter;
+
+    private string? waiterCallMessage;
+
+    private string? waiterCallError;
+
+
+    // TIMER REMAINING TIME
+
+    private TimeSpan RemainingTime
+    {
+        get
+        {
+            if (order == null)
+                return TimeSpan.Zero;
+
+            DateTime orderedAt = DateTime.SpecifyKind(
+                order.OrderedAtUtc,
+                DateTimeKind.Utc
+            );
+
+            TimeSpan remaining =
+                orderedAt.AddMinutes(6) - DateTime.UtcNow;
+
+            return remaining > TimeSpan.Zero
+                ? remaining
+                : TimeSpan.Zero;
+        }
+    }
+
+
+    private string CountdownText =>
+        $"{(int)RemainingTime.TotalMinutes:00}:{RemainingTime.Seconds:00}";
+
+
+    private double CountdownPercent =>
+        Math.Clamp(
+            RemainingTime.TotalSeconds / 360d * 100d,
+            0d,
+            100d
+        );
+
+
+    // LOAD ORDER FROM DATABASE
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+
+        pageError = null;
+
+        order = null;
+
+        timerCancellation?.Cancel();
+
+        try
+        {
+            if (CustomerSession.CustomerId <= 0 ||
+                CustomerSession.CounterId <= 0)
+            {
+                pageError =
+                    "Your customer session has expired. Please scan your table QR code again.";
+
+                return;
+            }
+
+
+            order = await TrackingService.GetCustomerOrderAsync(
+                OrderId,
+                CustomerSession.CustomerId,
+                CustomerSession.CounterId,
+                Token
+            );
+
+
+            if (order == null)
+            {
+                pageError =
+                    "This order could not be found or verified.";
+                return;
+            }
+
+
+            // Start countdown using the actual saved order time.
+
+            if (RemainingTime > TimeSpan.Zero)
+            {
+                timerCancellation = new CancellationTokenSource();
+
+                timerTask = UpdateCountdownAsync(
+                    timerCancellation.Token
+                );
+            }
+        }
+        catch (Exception)
+        {
+            pageError =
+                "Unable to retrieve your order. Please try again.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
+    // UPDATE TIMER EVERY SECOND
+
+    private async Task UpdateCountdownAsync(
+        CancellationToken cancellationToken)
+    {
+        using var timer =
+            new PeriodicTimer(TimeSpan.FromSeconds(1));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(
+                cancellationToken))
+            {
+                await InvokeAsync(StateHasChanged);
+
+                if (RemainingTime <= TimeSpan.Zero)
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Component was closed or navigation occurred.
+        }
+        catch (ObjectDisposedException)
+        {
+            // Component disposed while timer was updating.
+        }
+    }
+
+
+    // CALL WAITER
+
+    private async Task CallWaiter()
+    {
+        if (isCallingWaiter || order == null)
+            return;
+
+        isCallingWaiter = true;
+
+        waiterCallMessage = null;
+
+        waiterCallError = null;
+
+        try
+        {
+            var result = await WaiterCallService.CreateCallAsync(
+                order.RestaurantOrderId,
+                CustomerSession.CustomerId,
+                CustomerSession.CounterId,
+                Token
+            );
+
+            waiterCallMessage = result.AlreadyActive
+                ? "Your request is already with the waiter. Table: " + order.CounterName
+                : "Waiter has been notified! Assistance requested at " + order.CounterName;
+        }
+        catch (InvalidOperationException ex)
+        {
+            waiterCallError = ex.Message;
+        }
+        catch (Exception)
+        {
+            waiterCallError =
+                "Unable to send your request. Please try again.";
+        }
+        finally
+        {
+            isCallingWaiter = false;
+        }
+    }
+
+
+    // DISPOSE TIMER WHEN PAGE CLOSES
+
+    public async ValueTask DisposeAsync()
+    {
+        if (timerCancellation != null)
+        {
+            await timerCancellation.CancelAsync();
+
+            if (timerTask != null)
+            {
+                try
+                {
+                    await timerTask;
+                }
+                catch (OperationCanceledException)
+                {
+                    // Expected during disposal.
+                }
+            }
+
+            timerCancellation.Dispose();
+        }
+    }
+}

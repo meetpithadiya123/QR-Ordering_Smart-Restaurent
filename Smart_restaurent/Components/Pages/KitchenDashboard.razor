@@ -1,0 +1,540 @@
+﻿
+@page "/kitchen"
+@implements IAsyncDisposable
+
+@using Smart_restaurant.Services
+
+@inject KitchenOrderService KitchenService
+
+<PageTitle>Kitchen Dashboard | SmartDine</PageTitle>
+
+<div class="kitchen-page">
+
+    <!-- HEADER -->
+    <header class="kitchen-header">
+
+        <div class="kitchen-title">
+            <span class="kitchen-eyebrow">SMARTDINE STAFF</span>
+            <h1>Kitchen Dashboard</h1>
+            <p>Manage your restaurant orders.</p>
+        </div>
+
+        <div class="auto-refresh-indicator">
+            <span class="live-dot"></span>
+            <span>LIVE · Auto refresh every 2 seconds</span>
+        </div>
+
+        <button class="refresh-button"
+                type="button"
+                @onclick="RefreshManually"
+                disabled="@(isRefreshing || isUpdating)">
+
+            ↻ @(isRefreshing ? "Refreshing..." : "Refresh")
+
+        </button>
+
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="kitchen-alert error">
+            @errorMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="kitchen-alert success">
+            @successMessage
+        </div>
+    }
+
+    <!-- THREE COLUMN ORDER BOARD -->
+    <div class="kitchen-board">
+
+        @if (isLoading)
+        {
+            <div class="kitchen-loading">
+                Loading orders...
+            </div>
+        }
+        else
+        {
+            <!-- NEW ORDER -->
+            <section class="kitchen-column">
+
+                <div class="column-header new-header">
+                    <div>
+                        <h2>🟠 New Order</h2>
+                        <p>Latest order first</p>
+                    </div>
+
+                    <span class="column-count">
+                        @NewOrders.Count()
+                    </span>
+                </div>
+
+                <div class="column-orders">
+
+                    @if (!NewOrders.Any())
+                    {
+                        <div class="column-empty">
+                            <span>📥</span>
+                            <p>No new orders</p>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var order in NewOrders)
+                        {
+                            <article class="kitchen-order-card"
+                                     @key="order.RestaurantOrderId">
+
+                                <div class="order-card-top">
+                                    <strong>@order.OrderNumber</strong>
+                                    <span class="order-number">NEW</span>
+                                </div>
+
+                                <div class="order-information">
+                                    <div>
+                                        <span>TABLE</span>
+                                        <strong>@order.CounterName</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>CUSTOMER</span>
+                                        <strong>@order.CustomerName</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>ORDER TIME</span>
+                                        <strong>
+                                            @order.OrderedAtUtc.ToLocalTime().ToString("hh:mm tt")
+                                        </strong>
+                                    </div>
+                                </div>
+
+                                <div class="order-food-section">
+                                    <h4>Food Items</h4>
+
+                                    @foreach (var item in order.Items)
+                                    {
+                                        <div class="order-food-item">
+                                            <span>@item.ItemName</span>
+                                            <strong>× @item.Quantity</strong>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="order-card-bottom">
+                                    <strong>
+                                        ₹@order.TotalAmount.ToString("0.00")
+                                    </strong>
+
+                                    <button type="button"
+                                            class="order-action accept-action"
+                                            disabled="@isUpdating"
+                                            @onclick='() => UpdateOrderStatus(order.RestaurantOrderId, "Accepted")'>
+                                        Accept Order →
+                                    </button>
+                                </div>
+
+                            </article>
+                        }
+                    }
+
+                </div>
+            </section>
+
+            <!-- PREPARING -->
+            <section class="kitchen-column">
+
+                <div class="column-header preparing-header">
+                    <div>
+                        <h2>🔵 Preparing</h2>
+                        <p>Latest order first</p>
+                    </div>
+
+                    <span class="column-count">
+                        @PreparingOrders.Count()
+                    </span>
+                </div>
+
+                <div class="column-orders">
+
+                    @if (!PreparingOrders.Any())
+                    {
+                        <div class="column-empty">
+                            <span>👨‍🍳</span>
+                            <p>No orders here</p>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var order in PreparingOrders)
+                        {
+                            <article class="kitchen-order-card"
+                                     @key="order.RestaurantOrderId">
+
+                                <div class="order-card-top">
+                                    <strong>@order.OrderNumber</strong>
+
+                                    <span class="order-number">
+                                        IN PROGRESS
+                                    </span>
+                                </div>
+
+                                <div class="order-information">
+                                    <div>
+                                        <span>TABLE</span>
+                                        <strong>@order.CounterName</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>CUSTOMER</span>
+                                        <strong>@order.CustomerName</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>ORDER TIME</span>
+                                        <strong>
+                                            @order.OrderedAtUtc.ToLocalTime().ToString("hh:mm tt")
+                                        </strong>
+                                    </div>
+                                </div>
+
+                                <div class="order-food-section">
+                                    <h4>Food Items</h4>
+
+                                    @foreach (var item in order.Items)
+                                    {
+                                        <div class="order-food-item">
+                                            <span>@item.ItemName</span>
+                                            <strong>× @item.Quantity</strong>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="order-card-bottom">
+                                    <strong>
+                                        ₹@order.TotalAmount.ToString("0.00")
+                                    </strong>
+
+                                    @if (order.Status == "Accepted")
+                                    {
+                                        <button type="button"
+                                                class="order-action preparing-action"
+                                                disabled="@isUpdating"
+                                                @onclick='() => UpdateOrderStatus(order.RestaurantOrderId, "Preparing")'>
+                                            Start Preparing →
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="order-action completed-action"
+                                                disabled="@isUpdating"
+                                                @onclick='() => UpdateOrderStatus(order.RestaurantOrderId, "Ready")'>
+                                            Mark Completed ✓
+                                        </button>
+                                    }
+                                </div>
+
+                            </article>
+                        }
+                    }
+
+                </div>
+            </section>
+
+            <!-- COMPLETED -->
+            <section class="kitchen-column">
+
+                <div class="column-header completed-header">
+                    <div>
+                        <h2>🟢 Completed</h2>
+                        <p>Latest order first</p>
+                    </div>
+
+                    <span class="column-count">
+                        @CompletedOrders.Count()
+                    </span>
+                </div>
+
+                <div class="column-orders">
+
+                    @if (!CompletedOrders.Any())
+                    {
+                        <div class="column-empty">
+                            <span>✅</span>
+                            <p>No completed orders</p>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var order in CompletedOrders)
+                        {
+                            <article class="kitchen-order-card completed-card"
+                                     @key="order.RestaurantOrderId">
+
+                                <div class="order-card-top">
+                                    <strong>@order.OrderNumber</strong>
+                                    <span class="order-number">DONE</span>
+                                </div>
+
+                                <div class="order-information">
+                                    <div>
+                                        <span>TABLE</span>
+                                        <strong>@order.CounterName</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>CUSTOMER</span>
+                                        <strong>@order.CustomerName</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>ORDER TIME</span>
+                                        <strong>
+                                            @order.OrderedAtUtc.ToLocalTime().ToString("hh:mm tt")
+                                        </strong>
+                                    </div>
+                                </div>
+
+                                <div class="order-food-section">
+                                    <h4>Food Items</h4>
+
+                                    @foreach (var item in order.Items)
+                                    {
+                                        <div class="order-food-item">
+                                            <span>@item.ItemName</span>
+                                            <strong>× @item.Quantity</strong>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="order-card-bottom">
+                                    <strong>
+                                        ₹@order.TotalAmount.ToString("0.00")
+                                    </strong>
+
+                                    <span class="ready-message">
+                                        ✓ Ready for waiter
+                                    </span>
+                                </div>
+
+                            </article>
+                        }
+                    }
+
+                </div>
+            </section>
+        }
+
+    </div>
+</div>
+
+@code {
+
+    private List<KitchenOrderViewModel> orders = new();
+
+    private bool isLoading = true;
+    private bool isUpdating = false;
+    private bool isRefreshing = false;
+
+    private string? errorMessage;
+    private string? successMessage;
+
+    private const int RefreshIntervalSeconds = 2;
+
+    private CancellationTokenSource? refreshCancellation;
+    private Task? autoRefreshTask;
+
+
+    // NEW ORDERS
+    private IEnumerable<KitchenOrderViewModel> NewOrders =>
+        orders
+            .Where(o => o.Status == "Placed")
+            .OrderByDescending(o => o.OrderedAtUtc);
+
+
+    // PREPARING ORDERS
+    private IEnumerable<KitchenOrderViewModel> PreparingOrders =>
+        orders
+            .Where(o => o.Status == "Accepted" || o.Status == "Preparing")
+            .OrderByDescending(o => o.OrderedAtUtc);
+
+
+    // COMPLETED ORDERS
+    private IEnumerable<KitchenOrderViewModel> CompletedOrders =>
+        orders
+            .Where(o => o.Status == "Ready")
+            .OrderByDescending(o => o.OrderedAtUtc);
+
+
+    // INITIALIZE
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOrders();
+
+        refreshCancellation = new CancellationTokenSource();
+
+        autoRefreshTask = AutoRefreshOrdersAsync(
+            refreshCancellation.Token
+        );
+    }
+
+
+    // INITIAL LOAD
+    private async Task LoadOrders()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            orders = await KitchenService.GetActiveOrdersAsync();
+        }
+        catch
+        {
+            errorMessage = "Unable to load restaurant orders.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
+    // MANUAL REFRESH BUTTON
+    private async Task RefreshManually()
+    {
+        if (isRefreshing || isUpdating)
+            return;
+
+        await RefreshOrdersSilently();
+    }
+
+
+    // AUTOMATIC REFRESH EVERY 2 SECONDS
+    private async Task AutoRefreshOrdersAsync(
+        CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(
+            TimeSpan.FromSeconds(RefreshIntervalSeconds)
+        );
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (isLoading || isUpdating || isRefreshing)
+                        return;
+
+                    await RefreshOrdersSilently();
+
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+            when (cancellationToken.IsCancellationRequested)
+        {
+            // Timer stopped normally.
+        }
+        catch (ObjectDisposedException)
+        {
+            // Component was disposed.
+        }
+    }
+
+
+    // SILENT REFRESH - DOES NOT RELOAD THE WHOLE BOARD
+    private async Task RefreshOrdersSilently()
+    {
+        if (isRefreshing)
+            return;
+
+        isRefreshing = true;
+
+        try
+        {
+            var latestOrders =
+                await KitchenService.GetActiveOrdersAsync();
+
+            orders = latestOrders;
+
+            errorMessage = null;
+        }
+        catch
+        {
+            errorMessage =
+                "Unable to refresh orders. Check your database connection.";
+        }
+        finally
+        {
+            isRefreshing = false;
+        }
+    }
+
+
+    // UPDATE ORDER STATUS
+    private async Task UpdateOrderStatus(
+        int orderId,
+        string newStatus)
+    {
+        if (isUpdating)
+            return;
+
+        isUpdating = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            await KitchenService.UpdateStatusAsync(orderId, newStatus);
+
+            successMessage = "Order successfully moved.";
+
+            await RefreshOrdersSilently();
+        }
+        catch (InvalidOperationException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        catch
+        {
+            errorMessage = "Unable to update order. Please try again.";
+        }
+        finally
+        {
+            isUpdating = false;
+        }
+    }
+
+
+    // STOP TIMER WHEN PAGE CLOSES
+    public async ValueTask DisposeAsync()
+    {
+        if (refreshCancellation is not null)
+        {
+            await refreshCancellation.CancelAsync();
+
+            if (autoRefreshTask is not null)
+            {
+                try
+                {
+                    await autoRefreshTask;
+                }
+                catch (OperationCanceledException)
+                {
+                    // Expected during disposal.
+                }
+            }
+
+            refreshCancellation.Dispose();
+        }
+    }
+}
