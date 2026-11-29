@@ -1,0 +1,152 @@
+﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager Navigation
+
+<div class="ol-shell">
+
+    @* CSS-only mobile toggle: works even when the layout is not interactive *@
+    <input type="checkbox" id="ol-toggle" class="ol-toggle" />
+    <label for="ol-toggle" class="ol-hamburger" aria-label="Toggle menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+    </label>
+    <label for="ol-toggle" class="ol-overlay"></label>
+
+    <aside class="ol-sidebar">
+
+        <div class="ol-brand">
+            <div class="ol-brand-logo">SD</div>
+            <div>
+                <span class="ol-brand-name">SmartDine</span>
+                <span class="ol-brand-role">Restaurant Admin</span>
+            </div>
+        </div>
+
+        <div class="ol-divider"></div>
+
+        <nav class="ol-nav">
+
+            <span class="ol-nav-heading">WORKSPACE</span>
+            @foreach (var item in workspaceItems)
+            {
+                <a href="@item.Href" class="ol-nav-btn @(IsActive(item) ? "ol-active" : "")">
+                    <span class="ol-nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">@((MarkupString)item.Icon)</svg>
+                    </span>
+                    <span>@item.Label</span>
+                    @if (IsActive(item))
+                    {
+                        <span class="ol-nav-dot"></span>
+                    }
+                </a>
+            }
+
+            <div class="ol-divider ol-divider-sm"></div>
+
+            <span class="ol-nav-heading">RESTAURANT OPERATIONS</span>
+            @foreach (var item in operationItems)
+            {
+                <a href="@item.Href" class="ol-nav-btn @(IsActive(item) ? "ol-active" : "")">
+                    <span class="ol-nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">@((MarkupString)item.Icon)</svg>
+                    </span>
+                    <span>@item.Label</span>
+                    @if (IsActive(item))
+                    {
+                        <span class="ol-nav-dot"></span>
+                    }
+                </a>
+            }
+
+            <div class="ol-divider ol-divider-sm"></div>
+
+            <span class="ol-nav-heading">BUSINESS</span>
+            @foreach (var item in businessItems)
+            {
+                <a href="@item.Href" class="ol-nav-btn @(IsActive(item) ? "ol-active" : "")">
+                    <span class="ol-nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">@((MarkupString)item.Icon)</svg>
+                    </span>
+                    <span>@item.Label</span>
+                    @if (IsActive(item))
+                    {
+                        <span class="ol-nav-dot"></span>
+                    }
+                </a>
+            }
+
+        </nav>
+
+        <div class="ol-user-card">
+            <div class="ol-user-avatar">O</div>
+            <div class="ol-user-info">
+                <strong>Restaurant Owner</strong>
+                <span>Admin Workspace</span>
+            </div>
+        </div>
+
+    </aside>
+
+    <main class="ol-content">
+        @Body
+    </main>
+
+</div>
+
+@code {
+
+    private sealed record NavItem(string Label, string Href, string Slug, string Icon);
+
+    // Dashboard sections use /owner?section=<slug>; other modules use their own route.
+    private static readonly NavItem[] workspaceItems =
+    {
+        new("Overview", "/owner", "overview",
+            "<rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/><rect x='14' y='14' width='7' height='7' rx='1'/>"),
+        new("Menu Management", "/owner?section=menu", "menu",
+            "<path d='M12 2C8 2 5 5.5 5 9c0 2.4 1.2 4.5 3 5.7V17h8v-2.3C17.8 13.5 19 11.4 19 9c0-3.5-3-7-7-7z'/><rect x='9' y='17' width='6' height='4' rx='1'/>"),
+        new("Orders", "/owner?section=orders", "orders",
+            "<path d='M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2'/><rect x='9' y='3' width='6' height='4' rx='1'/><path d='M9 12h6M9 16h4'/>"),
+        new("Customers", "/owner?section=customers", "customers",
+            "<path d='M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75'/>")
+    };
+
+    private static readonly NavItem[] operationItems =
+    {
+        new("QR Code Management", "/qr-codes", "",
+            "<rect x='3' y='3' width='8' height='8' rx='1'/><rect x='13' y='3' width='8' height='8' rx='1'/><rect x='3' y='13' width='8' height='8' rx='1'/><rect x='13' y='13' width='8' height='8' rx='1'/>"),
+        new("Kitchen Dashboard", "/kitchen", "",
+            "<path d='M3 11h18'/><path d='M5 11v8h14v-8'/><path d='M7 7a5 5 0 0110 0'/><path d='M12 2v5'/>"),
+        new("Waiter Dashboard", "/waiter", "",
+            "<circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0116 0v2'/>")
+    };
+
+    private static readonly NavItem[] businessItems =
+    {
+        new("Reports", "/owner?section=reports", "reports",
+            "<polyline points='22 12 18 12 15 21 9 3 6 12 2 12'/>")
+    };
+
+    private bool IsActive(NavItem item)
+    {
+        var uri = new Uri(Navigation.Uri);
+        var path = uri.AbsolutePath.TrimEnd('/');
+
+        // Other modules (/qr-codes, /kitchen, /waiter): match by path
+        if (string.IsNullOrEmpty(item.Slug))
+            return path.Equals(item.Href, StringComparison.OrdinalIgnoreCase);
+
+        // Dashboard sections: only active on /owner with the matching ?section=
+        if (!path.Equals("/owner", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        var current = query.TryGetValue("section", out var s) ? s.ToString() : "overview";
+
+        return string.Equals(current, item.Slug, StringComparison.OrdinalIgnoreCase)
+            || (item.Slug == "overview" && string.IsNullOrWhiteSpace(current));
+    }
+
+}
