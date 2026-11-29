@@ -1,0 +1,553 @@
+@page "/"
+@layout Smart_restaurant.Components.Layout.CustomerLayout
+@rendermode InteractiveServer
+
+@using Smart_restaurant.Models
+@using Smart_restaurant.Services
+
+@inject OwnerDashboardService OwnerDashboardService
+@inject CounterQrService CounterQrService
+@inject MenuService MenuService
+@inject OwnerSession OwnerSession
+@inject NavigationManager Navigation
+
+<PageTitle>SmartDine Restaurant | Welcome</PageTitle>
+
+<div class="rl-page @(eveningMode ? "rl-evening" : "")">
+
+    <!-- ===================== TOP NAVBAR ===================== -->
+    <header class="rl-navbar">
+        <div class="rl-nav-inner">
+            <a class="rl-brand" href="/">
+                <div class="rl-logo">SD</div>
+                <div>
+                    <span class="rl-brand-name">SmartDine</span>
+                    <span class="rl-brand-sub">RESTAURANT</span>
+                </div>
+            </a>
+
+            <nav class="rl-nav-links">
+                <a href="#interior-view">Interior View</a>
+                <a href="#floor-plan">Tables</a>
+                <a href="#menu-preview">Menu</a>
+                <a href="#portals">Portals</a>
+            </nav>
+
+            <div class="rl-nav-right">
+                @if (OwnerSession.IsAuthenticated)
+                {
+                    <button type="button"
+                            class="rl-owner-btn rl-owner-active"
+                            @onclick='() => Navigation.NavigateTo("/owner")'>
+                        <span>👤</span>
+                        <span>Owner Dashboard →</span>
+                    </button>
+                }
+                else
+                {
+                    <button type="button"
+                            class="rl-owner-btn"
+                            @onclick='() => Navigation.NavigateTo("/owner/login")'>
+                        <span>🔐</span>
+                        <span>Owner Login</span>
+                    </button>
+                }
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================== HERO SECTION ===================== -->
+    <section class="rl-hero">
+        <div class="rl-container rl-hero-grid">
+            <div class="rl-hero-copy">
+                <span class="rl-eyebrow">GOOD FOOD · SMART QR DINING</span>
+                <h1>
+                    Experience Warm Dining at
+                    <span>SmartDine.</span>
+                </h1>
+                <p>
+                    Step inside our modern dining space. Explore our restaurant interior,
+                    check live table counters, browse freshly prepared dishes, or sign in
+                    as the restaurant owner from the top right.
+                </p>
+
+                <div class="rl-hero-actions">
+                    <a class="rl-btn-primary" href="#interior-view">
+                        Explore Interior View →
+                    </a>
+                    <a class="rl-btn-secondary" href="/qr-codes">
+                        Table QR Codes
+                    </a>
+                </div>
+
+                <div class="rl-live-metrics">
+                    <div class="rl-metric">
+                        <strong>@stats.ActiveCounters / 6</strong>
+                        <span>Active Counters</span>
+                    </div>
+                    <div class="rl-metric">
+                        <strong>@stats.AvailableMenuItems</strong>
+                        <span>Fresh Dishes</span>
+                    </div>
+                    <div class="rl-metric">
+                        <strong>@stats.TotalOrdersToday</strong>
+                        <span>Orders Today</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Hero Preview Card -->
+            <div class="rl-hero-card">
+                <div class="rl-hero-card-head">
+                    <span class="rl-live-dot">● LIVE RESTAURANT STATUS</span>
+                    <button type="button"
+                            class="rl-ambience-toggle"
+                            @onclick="ToggleAmbience">
+                        @(eveningMode ? "☀️ Daylight View" : "🌙 Evening Ambience")
+                    </button>
+                </div>
+
+                <div class="rl-hero-scene">
+                    <div class="rl-scene-badge">@activeZone.Name</div>
+                    <div class="rl-scene-visual">
+                        @if (activeZone.Id == "dining")
+                        {
+                            <svg viewBox="0 0 420 230" class="rl-svg">
+                                <rect x="0" y="0" width="420" height="230" rx="16" fill="@(eveningMode ? "#172033" : "#fdf8f2")" />
+                                <rect x="0" y="165" width="420" height="65" fill="@(eveningMode ? "#0f172a" : "#efe7da")" />
+                                <!-- Pendant Lights -->
+                                <line x1="110" y1="0" x2="110" y2="55" stroke="#df762f" stroke-width="2" />
+                                <path d="M90 55 Q110 35 130 55 Z" fill="#df762f" />
+                                <circle cx="110" cy="60" r="14" fill="@(eveningMode ? "rgba(223,118,47,0.35)" : "rgba(223,118,47,0.18)")" />
+                                <line x1="310" y1="0" x2="310" y2="55" stroke="#df762f" stroke-width="2" />
+                                <path d="M290 55 Q310 35 330 55 Z" fill="#df762f" />
+                                <circle cx="310" cy="60" r="14" fill="@(eveningMode ? "rgba(223,118,47,0.35)" : "rgba(223,118,47,0.18)")" />
+                                <!-- Window Frame -->
+                                <rect x="165" y="25" width="90" height="95" rx="8" fill="@(eveningMode ? "#1e293b" : "#fff")" stroke="#df762f" stroke-width="2.5" />
+                                <line x1="210" y1="25" x2="210" y2="120" stroke="#df762f" stroke-width="1.5" />
+                                <line x1="165" y1="72" x2="255" y2="72" stroke="#df762f" stroke-width="1.5" />
+                                <!-- Dining Tables -->
+                                <rect x="55" y="142" width="110" height="12" rx="4" fill="#df762f" />
+                                <rect x="103" y="154" width="14" height="36" fill="#9a4d19" />
+                                <rect x="255" y="142" width="110" height="12" rx="4" fill="#df762f" />
+                                <rect x="303" y="154" width="14" height="36" fill="#9a4d19" />
+                                <!-- Chairs -->
+                                <rect x="32" y="135" width="16" height="45" rx="4" fill="@(eveningMode ? "#334155" : "#242424")" />
+                                <rect x="172" y="135" width="16" height="45" rx="4" fill="@(eveningMode ? "#334155" : "#242424")" />
+                                <rect x="232" y="135" width="16" height="45" rx="4" fill="@(eveningMode ? "#334155" : "#242424")" />
+                                <rect x="372" y="135" width="16" height="45" rx="4" fill="@(eveningMode ? "#334155" : "#242424")" />
+                                <!-- QR Stands -->
+                                <rect x="102" y="124" width="16" height="18" rx="2" fill="#fff" stroke="#172033" stroke-width="1.5" />
+                                <rect x="302" y="124" width="16" height="18" rx="2" fill="#fff" stroke="#172033" stroke-width="1.5" />
+                            </svg>
+                        }
+                        else if (activeZone.Id == "kitchen")
+                        {
+                            <svg viewBox="0 0 420 230" class="rl-svg">
+                                <rect x="0" y="0" width="420" height="230" rx="16" fill="@(eveningMode ? "#172033" : "#fdf8f2")" />
+                                <!-- Exhaust Hood -->
+                                <path d="M70 0 L350 0 L325 58 L95 58 Z" fill="#1e293b" />
+                                <rect x="105" y="64" width="210" height="6" rx="3" fill="#df762f" />
+                                <!-- Chef Pass Counter -->
+                                <rect x="35" y="140" width="350" height="18" rx="5" fill="#df762f" />
+                                <rect x="45" y="158" width="330" height="72" fill="@(eveningMode ? "#0f172a" : "#e5ddd0")" />
+                                <!-- Cooking Flames / Pans -->
+                                <circle cx="130" cy="126" r="14" fill="#334155" />
+                                <circle cx="210" cy="126" r="14" fill="#334155" />
+                                <circle cx="290" cy="126" r="14" fill="#334155" />
+                                <rect x="160" y="80" width="100" height="26" rx="6" fill="#0f172a" stroke="#22c55e" stroke-width="2" />
+                                <text x="210" y="97" text-anchor="middle" fill="#22c55e" font-size="10" font-weight="bold">KITCHEN LIVE</text>
+                            </svg>
+                        }
+                        else if (activeZone.Id == "lounge")
+                        {
+                            <svg viewBox="0 0 420 230" class="rl-svg">
+                                <rect x="0" y="0" width="420" height="230" rx="16" fill="@(eveningMode ? "#172033" : "#fdf8f2")" />
+                                <rect x="0" y="170" width="420" height="60" fill="@(eveningMode ? "#0f172a" : "#efe7da")" />
+                                <!-- Lounge Arch Window -->
+                                <path d="M130 150 L130 65 A80 65 0 0 1 290 65 L290 150 Z" fill="@(eveningMode ? "#1e293b" : "#fff")" stroke="#df762f" stroke-width="3" />
+                                <!-- Sofa Booths -->
+                                <rect x="50" y="130" width="95" height="45" rx="10" fill="#df762f" />
+                                <rect x="275" y="130" width="95" height="45" rx="10" fill="#df762f" />
+                                <rect x="165" y="148" width="90" height="10" rx="4" fill="#172033" />
+                                <rect x="204" y="158" width="12" height="30" fill="#172033" />
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 420 230" class="rl-svg">
+                                <rect x="0" y="0" width="420" height="230" rx="16" fill="@(eveningMode ? "#172033" : "#fdf8f2")" />
+                                <!-- Shelves -->
+                                <rect x="75" y="45" width="270" height="8" rx="4" fill="#df762f" />
+                                <rect x="75" y="90" width="270" height="8" rx="4" fill="#df762f" />
+                                <!-- Glass Jars & Cups -->
+                                <rect x="105" y="22" width="20" height="23" rx="4" fill="#93c5fd" />
+                                <rect x="145" y="18" width="24" height="27" rx="4" fill="#fde68a" />
+                                <rect x="260" y="20" width="22" height="25" rx="4" fill="#fca5a5" />
+                                <rect x="120" y="66" width="26" height="24" rx="4" fill="#c4b5fd" />
+                                <rect x="220" y="64" width="28" height="26" rx="4" fill="#86efac" />
+                                <!-- Bar Counter -->
+                                <rect x="45" y="140" width="330" height="16" rx="5" fill="#172033" />
+                                <rect x="55" y="156" width="310" height="74" fill="@(eveningMode ? "#0f172a" : "#df762f")" />
+                            </svg>
+                        }
+                    </div>
+                </div>
+
+                <div class="rl-hero-card-foot">
+                    <div>
+                        <strong>@activeZone.Capacity</strong>
+                        <span>@activeZone.Highlight</span>
+                    </div>
+                    <span class="rl-zone-pill">@activeZone.Mood</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== INTERACTIVE INTERIOR VIEW ===================== -->
+    <section id="interior-view" class="rl-section">
+        <div class="rl-container">
+            <div class="rl-section-head">
+                <div>
+                    <span class="rl-eyebrow">RESTAURANT INNER VIEW</span>
+                    <h2>Explore Every Space Inside SmartDine</h2>
+                    <p>Switch between zones to preview the interior atmosphere and layout.</p>
+                </div>
+
+                <button type="button" class="rl-ambience-btn" @onclick="ToggleAmbience">
+                    @(eveningMode ? "☀️ Switch to Daylight" : "🌙 Switch to Evening")
+                </button>
+            </div>
+
+            <div class="rl-zone-tabs">
+                @foreach (var zone in zones)
+                {
+                    <button type="button"
+                            class="rl-zone-tab @(activeZone.Id == zone.Id ? "active" : "")"
+                            @onclick="() => SelectZone(zone)">
+                        <span>@zone.Icon</span>
+                        <span>@zone.Name</span>
+                    </button>
+                }
+            </div>
+
+            <div class="rl-zone-detail-card">
+                <div class="rl-zone-info">
+                    <span class="rl-zone-tag">@activeZone.Tag</span>
+                    <h3>@activeZone.Icon @activeZone.Name</h3>
+                    <p>@activeZone.Description</p>
+
+                    <div class="rl-zone-specs">
+                        <div class="rl-spec">
+                            <span>CAPACITY</span>
+                            <strong>@activeZone.Capacity</strong>
+                        </div>
+                        <div class="rl-spec">
+                            <span>AMBIENCE</span>
+                            <strong>@activeZone.Mood</strong>
+                        </div>
+                        <div class="rl-spec">
+                            <span>SERVICE</span>
+                            <strong>@activeZone.Highlight</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rl-zone-features">
+                    @foreach (var feat in activeZone.Features)
+                    {
+                        <div class="rl-zone-feat-item">
+                            <span class="rl-check">✓</span>
+                            <span>@feat</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== INTERACTIVE 6-TABLE FLOOR PLAN ===================== -->
+    <section id="floor-plan" class="rl-section rl-section-alt">
+        <div class="rl-container">
+            <div class="rl-section-head">
+                <div>
+                    <span class="rl-eyebrow">INTERACTIVE FLOOR PLAN</span>
+                    <h2>Live Restaurant Counters (1 – 6)</h2>
+                    <p>Click any table counter below to inspect its live status or launch its QR menu.</p>
+                </div>
+            </div>
+
+            @if (counters.Count == 0)
+            {
+                <div class="rl-empty">Loading restaurant counters...</div>
+            }
+            else
+            {
+                <div class="rl-floor-grid">
+                    <div class="rl-tables-map">
+                        @foreach (var c in counters)
+                        {
+                            bool isSelected = selectedCounter?.CounterId == c.CounterId;
+                            <button type="button"
+                                    class="rl-table-node @(isSelected ? "selected" : "")"
+                                    @onclick="() => SelectCounter(c)">
+                                <div class="rl-table-top">
+                                    <span class="rl-table-num">@c.CounterId</span>
+                                    <span class="rl-table-status online">
+                                        Active
+                                    </span>
+                                </div>
+                                <strong>@c.CounterName</strong>
+                                <span class="rl-table-hint">Click to inspect</span>
+                            </button>
+                        }
+                    </div>
+
+                    @if (selectedCounter != null)
+                    {
+                        <aside class="rl-table-inspector">
+                            <span class="rl-eyebrow">SELECTED COUNTER</span>
+                            <h3>@selectedCounter.CounterName</h3>
+                            <p>
+                                Customers seated here scan the table QR code to browse the menu,
+                                place orders directly to the kitchen, and call a waiter.
+                            </p>
+
+                            <div class="rl-inspector-row">
+                                <span>Table Code</span>
+                                <strong>#@selectedCounter.CounterId</strong>
+                            </div>
+                            <div class="rl-inspector-row">
+                                <span>Status</span>
+                                <strong>Active &amp; Ready</strong>
+                            </div>
+
+                            <a class="rl-btn-primary rl-full-btn"
+                               href="@selectedCounter.Url">
+                                Open Customer QR Flow →
+                            </a>
+                        </aside>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- ===================== INTERACTIVE MENU PREVIEW ===================== -->
+    <section id="menu-preview" class="rl-section">
+        <div class="rl-container">
+            <div class="rl-section-head">
+                <div>
+                    <span class="rl-eyebrow">SIGNATURE MENU</span>
+                    <h2>Freshly Prepared Dishes</h2>
+                    <p>Filter dishes by category directly from our SQL Server menu.</p>
+                </div>
+            </div>
+
+            <div class="rl-cat-bar">
+                @foreach (var cat in menuCategories)
+                {
+                    <button type="button"
+                            class="rl-cat-chip @(selectedCategory == cat ? "active" : "")"
+                            @onclick="() => selectedCategory = cat">
+                        @cat
+                    </button>
+                }
+            </div>
+
+            <div class="rl-menu-grid">
+                @foreach (var item in FilteredMenuItems.Take(6))
+                {
+                    <article class="rl-menu-card">
+                        <div class="rl-menu-badge">
+                            @(item.Category?.CategoryName ?? "Special")
+                        </div>
+                        <h3>@item.Name</h3>
+                        <p>
+                            @(string.IsNullOrWhiteSpace(item.Description)
+                                ? "Prepared fresh to order in the SmartDine kitchen."
+                                : item.Description)
+                        </p>
+                        <div class="rl-menu-price">₹@item.Price.ToString("0.00")</div>
+                    </article>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== STAFF & ADMIN PORTALS ===================== -->
+    <section id="portals" class="rl-section rl-section-alt">
+        <div class="rl-container">
+            <div class="rl-section-head">
+                <div>
+                    <span class="rl-eyebrow">RESTAURANT OPERATIONS</span>
+                    <h2>Quick Access Portals</h2>
+                    <p>Jump to any SmartDine operational dashboard.</p>
+                </div>
+            </div>
+
+            <div class="rl-portals-grid">
+                <a class="rl-portal-card rl-portal-owner" href="/owner/login">
+                    <span class="rl-portal-icon">🔐</span>
+                    <h3>Owner Portal</h3>
+                    <p>Sign in with your owner credentials to view sales, orders &amp; analytics.</p>
+                    <span class="rl-portal-link">Owner Login →</span>
+                </a>
+
+                <a class="rl-portal-card" href="/qr-codes">
+                    <span class="rl-portal-icon">📱</span>
+                    <h3>QR Codes</h3>
+                    <p>Preview, download, or print QR cards for all 6 restaurant tables.</p>
+                    <span class="rl-portal-link">Open QR Codes →</span>
+                </a>
+
+                <a class="rl-portal-card" href="/kitchen">
+                    <span class="rl-portal-icon">👨‍🍳</span>
+                    <h3>Kitchen Display</h3>
+                    <p>Live incoming orders for chefs to accept, prepare, and mark ready.</p>
+                    <span class="rl-portal-link">Open Kitchen →</span>
+                </a>
+
+                <a class="rl-portal-card" href="/waiter">
+                    <span class="rl-portal-icon">🍽️</span>
+                    <h3>Waiter Dashboard</h3>
+                    <p>Track ready dishes and respond to live table waiter calls.</p>
+                    <span class="rl-portal-link">Open Waiter →</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="rl-footer">
+        <div class="rl-container rl-footer-inner">
+            <span>© 2026 SmartDine Restaurant. All rights reserved.</span>
+            <span>Warm QR Dining · Live Kitchen &amp; Owner Platform</span>
+        </div>
+    </footer>
+
+</div>
+
+@code {
+    private OwnerDashboardViewModel stats = new();
+    private List<CounterQrViewModel> counters = new();
+    private CounterQrViewModel? selectedCounter;
+
+    private List<MenuItem> menuItems = new();
+    private List<string> menuCategories = new() { "All" };
+    private string selectedCategory = "All";
+
+    private bool eveningMode = false;
+
+    private readonly List<InteriorZone> zones = new()
+    {
+        new("dining", "🍽️", "Main Dining Hall", "CORE EXPERIENCE",
+            "Warm oak tables, soft pendant lighting, and 6 QR-enabled dining counters designed for effortless group and solo dining.",
+            "24 Guests · 6 Counters", "Warm & Welcoming", "Instant QR Table Ordering",
+            new[]
+            {
+                "6 smart QR-enabled dining counters",
+                "Warm acoustic ceiling & pendant lights",
+                "Direct table-to-kitchen order sync"
+            }),
+        new("kitchen", "👨‍🍳", "Chef's Live Kitchen", "OPEN PASS",
+            "An open-concept culinary pass where orders from every table appear instantaneously on the Kitchen Display System.",
+            "4 Culinary Stations", "High-Energy Craft", "Real-Time SignalR Orders",
+            new[]
+            {
+                "Zero paper tickets — live digital queue",
+                "Instant status updates to customer phones",
+                "Dedicated pizza, grill & dessert stations"
+            }),
+        new("lounge", "🛋️", "Counter Lounge", "RELAXED SEATING",
+            "Plush booth seating near arched windows, ideal for evening conversations, coffee, and shared platters.",
+            "12 Lounge Seats", "Cozy & Intimate", "One-Tap Waiter Call",
+            new[]
+            {
+                "Curated warm evening lighting mode",
+                "Cushioned booths for groups up to 6",
+                "Instant waiter assistance from your phone"
+            }),
+        new("bar", "🥤", "Dessert & Beverage Bar", "SWEET & REFRESHING",
+            "Handcrafted mocktails, cold brews, and freshly plated desserts served straight from our specialty bar counter.",
+            "10 Bar Selections", "Crisp & Vibrant", "Fast Counter Dispatch",
+            new[]
+            {
+                "Signature mocktails & chilled beverages",
+                "Freshly baked brownies & plated desserts",
+                "Tracked live from preparation to table"
+            })
+    };
+
+    private InteriorZone activeZone = null!;
+
+    private IEnumerable<MenuItem> FilteredMenuItems =>
+        menuItems.Where(m =>
+            selectedCategory == "All" ||
+            m.Category?.CategoryName == selectedCategory);
+
+    protected override async Task OnInitializedAsync()
+    {
+        activeZone = zones[0];
+
+        try
+        {
+            var baseUrl = Navigation.BaseUri.TrimEnd('/');
+            counters = await CounterQrService.GetExistingSixQrCodesAsync(baseUrl);
+            selectedCounter = counters.FirstOrDefault();
+        }
+        catch
+        {
+            counters = new();
+        }
+
+        try
+        {
+            menuItems = await MenuService.GetAvailableMenuItemsAsync();
+            menuCategories = new List<string> { "All" };
+            menuCategories.AddRange(
+                menuItems
+                    .Where(i => i.Category != null)
+                    .Select(i => i.Category!.CategoryName)
+                    .Distinct()
+                    .OrderBy(n => n)
+            );
+        }
+        catch
+        {
+            menuItems = new();
+        }
+
+        try
+        {
+            var statsTask = OwnerDashboardService.GetDashboardAsync();
+            var completed = await Task.WhenAny(statsTask, Task.Delay(1500));
+            if (completed == statsTask)
+            {
+                stats = await statsTask;
+            }
+        }
+        catch
+        {
+            // Keep default stats if database is busy or unavailable
+        }
+    }
+
+    private void SelectZone(InteriorZone zone) => activeZone = zone;
+
+    private void SelectCounter(CounterQrViewModel counter) => selectedCounter = counter;
+
+    private void ToggleAmbience() => eveningMode = !eveningMode;
+
+    private record InteriorZone(
+        string Id,
+        string Icon,
+        string Name,
+        string Tag,
+        string Description,
+        string Capacity,
+        string Mood,
+        string Highlight,
+        string[] Features
+    );
+}

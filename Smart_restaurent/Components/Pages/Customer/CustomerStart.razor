@@ -1,4 +1,4 @@
-﻿@page "/table/{Token}"
+@page "/table/{Token}"
 @layout Smart_restaurant.Components.Layout.CustomerLayout
 
 @using System.ComponentModel.DataAnnotations
@@ -9,6 +9,7 @@
 @inject Smart_restaurant.Services.CustomerService CustomerService
 @inject Smart_restaurant.Services.CustomerSession CustomerSession
 @inject NavigationManager Navigation
+@inject ILogger<CustomerStart> Logger
 
 <PageTitle>Welcome | SmartDine</PageTitle>
 
@@ -322,8 +323,13 @@
                     "This QR code is invalid or this counter is unavailable.";
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogError(
+                ex,
+                "Unable to verify QR token {Token}.",
+                Token);
+
             counterError =
                 "We could not connect to the restaurant server. Please try again.";
         }
@@ -377,10 +383,21 @@
             // Display success popup.
             detailsSubmitted = true;
         }
+        catch (InvalidOperationException ex)
+        {
+            // Friendly, already-validated message from CustomerService.
+            customerSaveError = ex.Message;
+        }
         catch (Exception ex)
         {
+            Logger.LogError(
+                ex,
+                "Unable to save customer details for table {Token}.",
+                Token);
+
             customerSaveError =
-                "Unable to save customer details: " + ex.Message;
+                "We could not save your details right now. " +
+                "Please try again in a moment.";
         }
         finally
         {

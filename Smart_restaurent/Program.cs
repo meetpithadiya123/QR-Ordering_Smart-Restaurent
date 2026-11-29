@@ -32,6 +32,8 @@ builder.Services.AddScoped<Smart_restaurant.Services.KitchenOrderService>();
 builder.Services.AddScoped<Smart_restaurant.Services.WaiterDashboardService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OwnerDashboardService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OwnerMenuService>();
+builder.Services.AddScoped<Smart_restaurant.Services.OwnerAuthService>();
+builder.Services.AddScoped<Smart_restaurant.Services.OwnerSession>();
 
 // Blazor Interactive Server
 builder.Services.AddRazorComponents()
@@ -44,14 +46,13 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
 app.UseStatusCodePagesWithReExecute(
     "/not-found",
     createScopeForStatusCodePages: true
 );
-
-app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
@@ -95,5 +96,13 @@ app.MapStaticAssets();
 // Blazor components and Interactive Server rendering
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+// Ensure default owner account exists in SQL Server
+using (var scope = app.Services.CreateScope())
+{
+    var ownerAuth = scope.ServiceProvider
+        .GetRequiredService<Smart_restaurant.Services.OwnerAuthService>();
+    await ownerAuth.EnsureDefaultOwnerAsync();
+}
 
 app.Run();

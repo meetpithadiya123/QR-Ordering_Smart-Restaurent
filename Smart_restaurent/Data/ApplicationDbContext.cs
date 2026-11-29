@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Smart_restaurant.Models;
 
 namespace Smart_restaurant.Data
@@ -11,6 +11,8 @@ namespace Smart_restaurant.Data
         {
         }
         public DbSet<WaiterCall> WaiterCalls => Set<WaiterCall>();
+
+        public DbSet<Owner> Owners => Set<Owner>();
 
         public DbSet<Counter> Counters => Set<Counter>();
 
@@ -131,6 +133,11 @@ namespace Smart_restaurant.Data
                 .WithMany()
                 .HasForeignKey(w => w.CounterId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Owner configuration
+            modelBuilder.Entity<Owner>()
+                .HasIndex(o => o.Username)
+                .IsUnique();
         }
     }
 }

@@ -6,6 +6,8 @@
 
 @inject OwnerDashboardService OwnerService
 @inject OwnerMenuService MenuService
+@inject OwnerSession OwnerSession
+@inject NavigationManager Navigation
 @inject ILogger<OwnerDashboard> Logger
 
 <PageTitle>Owner Dashboard | SmartDine</PageTitle>
@@ -41,6 +43,10 @@
                     <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
                 </svg>
                 Refresh
+            </button>
+
+            <button class="od-refresh-btn" style="background:#df762f;" @onclick="LogoutOwner" type="button">
+                Logout
             </button>
         </div>
 
@@ -1110,7 +1116,19 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (!OwnerSession.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/owner/login");
+            return;
+        }
+
         await LoadDashboard();
+    }
+
+    private void LogoutOwner()
+    {
+        OwnerSession.SignOut();
+        Navigation.NavigateTo("/");
     }
 
     private async Task LoadDashboard()

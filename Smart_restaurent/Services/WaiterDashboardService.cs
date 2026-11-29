@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Smart_restaurant.Data;
 using Smart_restaurant.Models;
 
@@ -27,8 +27,8 @@ namespace Smart_restaurant.Services
                 {
                     RestaurantOrderId = o.RestaurantOrderId,
                     OrderNumber = o.OrderNumber,
-                    CounterName = o.Counter.CounterName,
-                    CustomerName = o.Customer.Name,
+                    CounterName = o.Counter != null ? o.Counter.CounterName : string.Empty,
+                    CustomerName = o.Customer != null ? o.Customer.Name : string.Empty,
                     OrderedAtUtc = o.OrderedAtUtc,
                     TotalAmount = o.TotalAmount,
 
@@ -51,9 +51,9 @@ namespace Smart_restaurant.Services
                 .Select(c => new WaiterCallViewModel
                 {
                     WaiterCallId = c.WaiterCallId,
-                    CounterName = c.Counter.CounterName,
-                    CustomerName = c.Customer.Name,
-                    OrderNumber = c.RestaurantOrder.OrderNumber,
+                    CounterName = c.Counter != null ? c.Counter.CounterName : string.Empty,
+                    CustomerName = c.Customer != null ? c.Customer.Name : string.Empty,
+                    OrderNumber = c.RestaurantOrder != null ? c.RestaurantOrder.OrderNumber : string.Empty,
                     CreatedAtUtc = c.CreatedAtUtc,
                     Status = c.Status
                 })

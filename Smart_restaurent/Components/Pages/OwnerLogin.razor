@@ -1,0 +1,147 @@
+@page "/owner/login"
+@layout Smart_restaurant.Components.Layout.CustomerLayout
+@rendermode InteractiveServer
+
+@using System.ComponentModel.DataAnnotations
+@using Smart_restaurant.Services
+
+@inject OwnerAuthService OwnerAuthService
+@inject OwnerSession OwnerSession
+@inject NavigationManager Navigation
+
+<PageTitle>Owner Login | SmartDine</PageTitle>
+
+<div class="ol-page">
+
+    <header class="ol-header">
+        <a class="ol-brand" href="/">
+            <div class="ol-logo">SD</div>
+            <div>
+                <span class="ol-brand-name">SmartDine</span>
+                <span class="ol-brand-sub">RESTAURANT ADMIN</span>
+            </div>
+        </a>
+
+        <a class="ol-back-link" href="/">
+            ← Back to Restaurant
+        </a>
+    </header>
+
+    <main class="ol-main">
+        <div class="ol-card">
+            <span class="ol-eyebrow">OWNER PORTAL</span>
+            <h1>Sign in to Dashboard</h1>
+            <p class="ol-subtitle">
+                Enter your restaurant owner credentials to access sales, orders, and management tools.
+            </p>
+
+            <EditForm Model="@loginModel" OnValidSubmit="@HandleLogin">
+                <DataAnnotationsValidator />
+
+                <div class="ol-field">
+                    <label for="owner-username">Owner Username</label>
+                    <input id="owner-username"
+                           class="ol-input"
+                           @bind="loginModel.Username"
+                           placeholder="Enter owner username"
+                           autocomplete="username" />
+                    <ValidationMessage For="@(() => loginModel.Username)" />
+                </div>
+
+                <div class="ol-field">
+                    <label for="owner-password">Password</label>
+                    <div class="ol-pass-wrap">
+                        <input id="owner-password"
+                               class="ol-input"
+                               type="@(showPassword ? "text" : "password")"
+                               @bind="loginModel.Password"
+                               placeholder="Enter password"
+                               autocomplete="current-password" />
+                        <button type="button"
+                                class="ol-toggle-pass"
+                                @onclick="() => showPassword = !showPassword">
+                            @(showPassword ? "Hide" : "Show")
+                        </button>
+                    </div>
+                    <ValidationMessage For="@(() => loginModel.Password)" />
+                </div>
+
+                @if (!string.IsNullOrEmpty(loginError))
+                {
+                    <div class="ol-error">
+                        @loginError
+                    </div>
+                }
+
+                <button type="submit"
+                        class="ol-submit-btn"
+                        disabled="@isSubmitting">
+                    @(isSubmitting ? "Verifying with database..." : "Sign In to Owner Dashboard →")
+                </button>
+            </EditForm>
+        </div>
+    </main>
+
+</div>
+
+@code {
+    private readonly OwnerLoginModel loginModel = new();
+    private bool showPassword = false;
+    private bool isSubmitting = false;
+    private string? loginError;
+
+    protected override void OnInitialized()
+    {
+        if (OwnerSession.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/owner");
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        if (isSubmitting)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        loginError = null;
+
+        try
+        {
+            await OwnerAuthService.EnsureDefaultOwnerAsync();
+
+            var owner = await OwnerAuthService.VerifyLoginAsync(
+                loginModel.Username,
+                loginModel.Password
+            );
+
+            if (owner == null)
+            {
+                loginError = "Invalid owner username or password.";
+                return;
+            }
+
+            OwnerSession.SignIn(owner);
+            Navigation.NavigateTo("/owner");
+        }
+        catch (Exception)
+        {
+            loginError = "Unable to verify login with the database. Please try again.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private class OwnerLoginModel
+    {
+        [Required(ErrorMessage = "Please enter the owner username.")]
+        public string Username { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please enter the password.")]
+        public string Password { get; set; } = string.Empty;
+    }
+}

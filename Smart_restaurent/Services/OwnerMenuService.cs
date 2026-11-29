@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Smart_restaurant.Data;
 using Smart_restaurant.Models;
 
@@ -105,7 +105,7 @@ public class OwnerMenuService
         {
             CategoryId = categoryId,
             Name = name,
-            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+            Description = string.IsNullOrWhiteSpace(description) ? string.Empty : description.Trim(),
             Price = Math.Round(price, 2),
             ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim(),
             IsAvailable = true

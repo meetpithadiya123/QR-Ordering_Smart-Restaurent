@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Smart_restaurant.Data;
 using Smart_restaurant.Models;
@@ -49,35 +50,56 @@ namespace Smart_restaurant.Services
             await using var db =
                 await _contextFactory.CreateDbContextAsync();
 
-            // Check whether this mobile number already exists.
-            var existingCustomer = await db.Customers
-                .FirstOrDefaultAsync(c => c.Mobile == cleanMobile);
-
-            if (existingCustomer != null)
+            try
             {
-                // Update the existing customer's latest details.
-                existingCustomer.Name = cleanName;
-                existingCustomer.Guests = guests;
+                // Check whether this mobile number already exists.
+                var existingCustomer = await db.Customers
+                    .FirstOrDefaultAsync(c => c.Mobile == cleanMobile);
+
+                if (existingCustomer != null)
+                {
+                    // Update the existing customer's latest details.
+                    existingCustomer.Name = cleanName;
+                    existingCustomer.Guests = guests;
+
+                    await db.SaveChangesAsync();
+
+                    return existingCustomer.CustomerId;
+                }
+
+                // Create a new customer.
+                var newCustomer = new Customer
+                {
+                    Name = cleanName,
+                    Mobile = cleanMobile,
+                    Guests = guests,
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+
+                db.Customers.Add(newCustomer);
 
                 await db.SaveChangesAsync();
 
-                return existingCustomer.CustomerId;
+                return newCustomer.CustomerId;
             }
-
-            // Create a new customer.
-            var newCustomer = new Customer
+            catch (SqlException ex) when (IsDatabaseBusy(ex))
             {
-                Name = cleanName,
-                Mobile = cleanMobile,
-                Guests = guests,
-                CreatedAtUtc = DateTime.UtcNow
-            };
+                // A timeout or deadlock is a database problem, not a
+                // validation problem. Surface a short, friendly message
+                // instead of the raw SQL Server exception text.
+                throw new InvalidOperationException(
+                    "The restaurant database is busy right now. " +
+                    "Please try again in a moment.",
+                    ex);
+            }
+        }
 
-            db.Customers.Add(newCustomer);
-
-            await db.SaveChangesAsync();
-
-            return newCustomer.CustomerId;
+        // SQL Server error numbers that mean "try again later".
+        private static bool IsDatabaseBusy(SqlException ex)
+        {
+            return ex.Number == -2      // execution timeout
+                || ex.Number == 1205    // deadlock victim
+                || ex.Number == 1222;   // lock request timeout
         }
     }
 }
