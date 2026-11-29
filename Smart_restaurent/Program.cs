@@ -31,6 +31,7 @@ builder.Services.AddScoped<Smart_restaurant.Services.WaiterCallService>();
 builder.Services.AddScoped<Smart_restaurant.Services.KitchenOrderService>();
 builder.Services.AddScoped<Smart_restaurant.Services.WaiterDashboardService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OwnerDashboardService>();
+builder.Services.AddScoped<Smart_restaurant.Services.OwnerReportService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OwnerMenuService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OwnerAuthService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OwnerSession>();
