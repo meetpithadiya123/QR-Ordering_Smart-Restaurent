@@ -1,0 +1,503 @@
+@page "/owner"
+@rendermode InteractiveServer
+
+@using Smart_restaurant.Services
+
+@inject OwnerDashboardService OwnerService
+@inject ILogger<OwnerDashboard> Logger
+
+<PageTitle>Owner Dashboard | SmartDine</PageTitle>
+
+<div class="od-shell">
+
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="od-sidebar @(sidebarOpen ? "open" : "")">
+
+        <!-- Brand -->
+        <div class="od-brand">
+            <div class="od-brand-logo">SD</div>
+            <div class="od-brand-text">
+                <span class="od-brand-name">SmartDine</span>
+                <span class="od-brand-role">Restaurant Admin</span>
+            </div>
+        </div>
+
+        <div class="od-divider"></div>
+
+        <!-- Navigation -->
+        <nav class="od-nav">
+
+            <span class="od-nav-heading">WORKSPACE</span>
+
+            <button type="button"
+                    class="od-nav-btn @(activeSection == "Overview" ? "od-active" : "")"
+                    @onclick='() => SetSection("Overview")'>
+                <span class="od-nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+                </span>
+                <span>Overview</span>
+                @if (activeSection == "Overview")
+                {
+                    <span class="od-nav-dot"></span>
+                }
+            </button>
+
+            <button type="button"
+                    class="od-nav-btn @(activeSection == "Menu Management" ? "od-active" : "")"
+                    @onclick='() => SetSection("Menu Management")'>
+                <span class="od-nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8 2 5 5.5 5 9c0 2.4 1.2 4.5 3 5.7V17h8v-2.3C17.8 13.5 19 11.4 19 9c0-3.5-3-7-7-7z" /><rect x="9" y="17" width="6" height="4" rx="1" /></svg>
+                </span>
+                <span>Menu Management</span>
+                @if (activeSection == "Menu Management")
+                {
+                    <span class="od-nav-dot"></span>
+                }
+            </button>
+
+            <button type="button"
+                    class="od-nav-btn @(activeSection == "Orders" ? "od-active" : "")"
+                    @onclick='() => SetSection("Orders")'>
+                <span class="od-nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12h6M9 16h4" /></svg>
+                </span>
+                <span>Orders</span>
+                @if (dashboard.ActiveOrders > 0 && activeSection != "Orders")
+                {
+                    <span class="od-badge">@dashboard.ActiveOrders</span>
+                }
+                @if (activeSection == "Orders")
+                {
+                    <span class="od-nav-dot"></span>
+                }
+            </button>
+
+            <button type="button"
+                    class="od-nav-btn @(activeSection == "Tables & QR" ? "od-active" : "")"
+                    @onclick='() => SetSection("Tables & QR")'>
+                <span class="od-nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="8" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /><rect x="13" y="13" width="8" height="8" rx="1" /></svg>
+                </span>
+                <span>Tables &amp; QR</span>
+                @if (activeSection == "Tables & QR")
+                {
+                    <span class="od-nav-dot"></span>
+                }
+            </button>
+
+            <button type="button"
+                    class="od-nav-btn @(activeSection == "Customers" ? "od-active" : "")"
+                    @onclick='() => SetSection("Customers")'>
+                <span class="od-nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></svg>
+                </span>
+                <span>Customers</span>
+                @if (activeSection == "Customers")
+                {
+                    <span class="od-nav-dot"></span>
+                }
+            </button>
+
+            <div class="od-divider" style="margin:20px 0 14px;"></div>
+
+            <span class="od-nav-heading">BUSINESS</span>
+
+            <button type="button"
+                    class="od-nav-btn @(activeSection == "Reports" ? "od-active" : "")"
+                    @onclick='() => SetSection("Reports")'>
+                <span class="od-nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+                </span>
+                <span>Reports</span>
+                @if (activeSection == "Reports")
+                {
+                    <span class="od-nav-dot"></span>
+                }
+            </button>
+
+            <button type="button"
+                    class="od-nav-btn @(activeSection == "Staff & Settings" ? "od-active" : "")"
+                    @onclick='() => SetSection("Staff & Settings")'>
+                <span class="od-nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" /></svg>
+                </span>
+                <span>Staff &amp; Settings</span>
+                @if (activeSection == "Staff & Settings")
+                {
+                    <span class="od-nav-dot"></span>
+                }
+            </button>
+
+        </nav>
+
+        <!-- Bottom user card -->
+        <div class="od-user-card">
+            <div class="od-user-avatar">O</div>
+            <div class="od-user-info">
+                <strong>Restaurant Owner</strong>
+                <span>Admin Workspace</span>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- ===================== MAIN CONTENT ===================== -->
+    <div class="od-main">
+
+        <!-- TOP BAR -->
+        <header class="od-topbar">
+
+            <button class="od-hamburger" @onclick="ToggleSidebar" type="button" aria-label="Toggle menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+            </button>
+
+            <div class="od-topbar-heading">
+                <div class="od-breadcrumb">
+                    SmartDine &rsaquo; @activeSection
+                </div>
+                <h1 class="od-page-title">@activeSection</h1>
+            </div>
+
+            <div class="od-topbar-right">
+                @if (activeSection == "Overview")
+                {
+                    <div class="od-date-chip">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
+                        @((dashboard.DashboardDate == default ? DateTime.Today : dashboard.DashboardDate).ToString("dd MMM yyyy"))
+                    </div>
+
+                    <button class="od-refresh-btn"
+                            @onclick="LoadDashboard"
+                            disabled="@isLoading"
+                            type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="@(isLoading ? "od-spin" : "")" width="15" height="15"><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" /></svg>
+                        Refresh
+                    </button>
+                }
+            </div>
+
+        </header>
+
+        <!-- Mobile overlay -->
+        @if (sidebarOpen)
+        {
+            <div class="od-overlay" @onclick="ToggleSidebar"></div>
+        }
+
+        <!-- ERROR -->
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="od-alert-error">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                @errorMessage
+            </div>
+        }
+
+        @* ======= OVERVIEW ======= *@
+        @if (activeSection == "Overview")
+        {
+            @if (isLoading && (dashboard.RecentOrders == null || dashboard.RecentOrders.Count == 0))
+            {
+                <div class="od-loading">
+                    <div class="od-spinner"></div>
+                    <p>Loading dashboard…</p>
+                </div>
+            }
+            else
+            {
+                <!-- KPI CARDS -->
+                <div class="od-kpi-grid">
+
+                    <div class="od-kpi od-kpi-green">
+                        <div class="od-kpi-top">
+                            <span>Today's Sales</span>
+                            <div class="od-kpi-icon od-icon-green">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" /></svg>
+                            </div>
+                        </div>
+                        <div class="od-kpi-value">₹@dashboard.TotalSalesToday.ToString("N2")</div>
+                        <div class="od-kpi-label">Total revenue today</div>
+                    </div>
+
+                    <div class="od-kpi">
+                        <div class="od-kpi-top">
+                            <span>Today's Orders</span>
+                            <div class="od-kpi-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /></svg>
+                            </div>
+                        </div>
+                        <div class="od-kpi-value">@dashboard.TotalOrdersToday</div>
+                        <div class="od-kpi-label">Orders received today</div>
+                    </div>
+
+                    <div class="od-kpi">
+                        <div class="od-kpi-top">
+                            <span>Active Orders</span>
+                            <div class="od-kpi-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                            </div>
+                        </div>
+                        <div class="od-kpi-value">@dashboard.ActiveOrders</div>
+                        <div class="od-kpi-label">Currently in kitchen</div>
+                    </div>
+
+                    <div class="od-kpi">
+                        <div class="od-kpi-top">
+                            <span>Ready Orders</span>
+                            <div class="od-kpi-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="20 6 9 17 4 12" /></svg>
+                            </div>
+                        </div>
+                        <div class="od-kpi-value">@dashboard.ReadyOrders</div>
+                        <div class="od-kpi-label">Waiting for waiter</div>
+                    </div>
+
+                </div>
+
+                <!-- OVERVIEW INFO CARDS -->
+                <div class="od-section">
+
+                    <div class="od-section-header">
+                        <div>
+                            <h2>Restaurant Overview</h2>
+                            <p>Live snapshot of your restaurant.</p>
+                        </div>
+                    </div>
+
+                    <div class="od-info-grid">
+
+                        <div class="od-info-card">
+                            <div class="od-info-emoji">🍽️</div>
+                            <div>
+                                <div class="od-info-label">Available Menu Items</div>
+                                <div class="od-info-val">@dashboard.AvailableMenuItems</div>
+                            </div>
+                        </div>
+
+                        <div class="od-info-card">
+                            <div class="od-info-emoji">🪑</div>
+                            <div>
+                                <div class="od-info-label">Active Counters</div>
+                                <div class="od-info-val">@dashboard.ActiveCounters / 6</div>
+                            </div>
+                        </div>
+
+                        <div class="od-info-card">
+                            <div class="od-info-emoji">👥</div>
+                            <div>
+                                <div class="od-info-label">Registered Customers</div>
+                                <div class="od-info-val">@dashboard.TotalCustomers</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- RECENT ORDERS TABLE -->
+                <div class="od-section">
+
+                    <div class="od-section-header">
+                        <div>
+                            <h2>Recent Orders</h2>
+                            <p>Latest 8 customer orders.</p>
+                        </div>
+                    </div>
+
+                    @if (dashboard.RecentOrders == null || dashboard.RecentOrders.Count == 0)
+                    {
+                        <div class="od-empty">No orders have been placed yet.</div>
+                    }
+                    else
+                    {
+                        <div class="od-table-wrap">
+                            <table class="od-table">
+                                <thead>
+                                    <tr>
+                                        <th>Order #</th>
+                                        <th>Customer</th>
+                                        <th>Counter</th>
+                                        <th>Date &amp; Time</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var order in dashboard.RecentOrders)
+                                    {
+                                        <tr @key="order.OrderNumber">
+                                            <td class="od-order-num">@order.OrderNumber</td>
+                                            <td>@order.CustomerName</td>
+                                            <td>@order.CounterName</td>
+                                            <td class="od-date-cell">@order.OrderedAtUtc.ToLocalTime().ToString("dd MMM, hh:mm tt")</td>
+                                            <td class="od-amount">₹@order.TotalAmount.ToString("N2")</td>
+                                            <td><span class="od-status @GetStatusClass(order.Status)">@order.Status</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+
+                </div>
+            }
+        }
+        else
+        {
+            @* ======= OTHER SECTIONS (feature preview) ======= *@
+            <div class="od-module">
+
+                <div class="od-module-hero">
+                    <div class="od-module-emoji">@GetSectionIcon()</div>
+                    <span class="od-module-tag">SMARTDINE MANAGEMENT</span>
+                    <h2>@activeSection</h2>
+                    <p>@GetSectionDescription()</p>
+                    <span class="od-coming-soon">MODULE IN DEVELOPMENT</span>
+                </div>
+
+                <div class="od-features-grid">
+                    @foreach (var feat in GetModuleFeatures())
+                    {
+                        <div class="od-feature-card">
+                            <div class="od-feature-emoji">@feat.Icon</div>
+                            <h3>@feat.Title</h3>
+                            <p>@feat.Description</p>
+                        </div>
+                    }
+                </div>
+
+                <p class="od-module-note">
+                    This section will be connected to your SQL Server database as we implement each module.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@code {
+    private OwnerDashboardViewModel dashboard = new();
+    private bool isLoading = true;
+    private string errorMessage = "";
+    private string activeSection = "Overview";
+    private bool sidebarOpen = false;
+
+    private void ToggleSidebar() => sidebarOpen = !sidebarOpen;
+
+    private void SetSection(string section)
+    {
+        activeSection = section;
+        errorMessage = "";
+        sidebarOpen = false;
+    }
+
+    private string GetSectionDescription() => activeSection switch
+    {
+        "Overview" => "Monitor your restaurant performance and activity.",
+        "Menu Management" => "Manage food items, categories, prices and availability.",
+        "Orders" => "View and manage restaurant customer orders.",
+        "Tables & QR" => "Manage your six restaurant counters and QR codes.",
+        "Customers" => "View registered customers and their order history.",
+        "Reports" => "Analyze restaurant revenue and business performance.",
+        "Staff & Settings" => "Manage restaurant staff, access and preferences.",
+        _ => "Manage your restaurant."
+    };
+
+    private string GetSectionIcon() => activeSection switch
+    {
+        "Menu Management" => "🍽️",
+        "Orders" => "📋",
+        "Tables & QR" => "🪑",
+        "Customers" => "👥",
+        "Reports" => "📊",
+        "Staff & Settings" => "⚙️",
+        _ => "▦"
+    };
+
+    private List<ModuleFeature> GetModuleFeatures() => activeSection switch
+    {
+        "Menu Management" => new()
+        {
+            new("🍕", "Food Items",   "Add new dishes, update names, prices and descriptions."),
+            new("📂", "Categories",   "Create and manage Pizza, Burgers, Drinks and other categories."),
+            new("✅", "Availability", "Enable or disable food items displayed on the customer menu.")
+        },
+        "Orders" => new()
+        {
+            new("📋", "All Orders",    "View every order placed by restaurant customers."),
+            new("🔎", "Order Details", "View customer, counter, ordered items and order totals."),
+            new("📌", "Order History", "Track Placed, Preparing, Ready and Delivered orders.")
+        },
+        "Tables & QR" => new()
+        {
+            new("🪑", "Restaurant Counters", "Manage the six existing restaurant counters."),
+            new("▦",  "QR Codes",            "View and manage existing counter QR codes."),
+            new("📄", "QR PDF",              "Download printable SmartDine QR cards.")
+        },
+        "Customers" => new()
+        {
+            new("👤", "Customer List",     "View registered customers and contact information."),
+            new("🧾", "Order History",     "See previous orders associated with each customer."),
+            new("📊", "Customer Activity", "Understand customer ordering activity.")
+        },
+        "Reports" => new()
+        {
+            new("📅", "Daily Reports",   "View daily order counts and sales totals."),
+            new("📈", "Monthly Reports", "Analyze monthly restaurant performance."),
+            new("💰", "Revenue",         "Review revenue and sales trends.")
+        },
+        "Staff & Settings" => new()
+        {
+            new("👨‍🍳", "Kitchen Staff", "Manage kitchen staff accounts and permissions."),
+            new("🧑‍🍽️", "Waiter Staff",  "Manage waiter accounts and access."),
+            new("🔐",   "Security",      "Configure owner authentication and account settings.")
+        },
+        _ => new()
+        {
+            new("📌", "Management", "Restaurant management features.")
+        }
+    };
+
+    private string GetStatusClass(string? status) => status switch
+    {
+        "Placed" => "od-placed",
+        "Accepted" => "od-accepted",
+        "Preparing" => "od-preparing",
+        "Ready" => "od-ready",
+        "Delivered" => "od-delivered",
+        _ => "od-default"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboard();
+    }
+
+    private async Task LoadDashboard()
+    {
+        isLoading = true;
+        errorMessage = "";
+
+        try
+        {
+            dashboard = await OwnerService.GetDashboardAsync() ?? new OwnerDashboardViewModel();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load owner dashboard.");
+            errorMessage = "Unable to load restaurant information. Please try again.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private sealed record ModuleFeature(string Icon, string Title, string Description);
+}
