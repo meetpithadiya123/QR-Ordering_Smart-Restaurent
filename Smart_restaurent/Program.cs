@@ -1,7 +1,8 @@
-using Smart_restaurent.Components;
 using Microsoft.EntityFrameworkCore;
-using Smart_restaurant.Data;
 using QuestPDF.Infrastructure;
+using Smart_restaurant.Data;
+using Smart_restaurant.Services;
+using Smart_restaurent.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,7 @@ builder.Services.AddScoped<Smart_restaurant.Services.WaiterCallService>();
 builder.Services.AddScoped<Smart_restaurant.Services.KitchenOrderService>();
 builder.Services.AddScoped<Smart_restaurant.Services.WaiterDashboardService>();
 builder.Services.AddScoped<Smart_restaurant.Services.OwnerDashboardService>();
+builder.Services.AddScoped<Smart_restaurant.Services.OwnerMenuService>();
 
 // Blazor Interactive Server
 builder.Services.AddRazorComponents()

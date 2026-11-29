@@ -949,3 +949,203 @@
         width: 100%;
     }
 }
+/* =========================================
+   MENU MANAGEMENT  (paste at the bottom of OwnerDashboard.razor.css)
+========================================= */
+
+.od-menu-message {
+    margin-bottom: 20px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.od-menu-success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+}
+
+.od-menu-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}
+
+.od-menu-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #e9edf5;
+    border-radius: 14px;
+}
+
+.od-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.od-field-wide {
+    grid-column: 1 / -1;
+}
+
+.od-field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+}
+
+.od-field input,
+.od-field select,
+.od-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    color: #1a2235;
+    outline: none;
+}
+
+    .od-field input:focus,
+    .od-field select:focus,
+    .od-field textarea:focus {
+        border-color: #e97c2e;
+        box-shadow: 0 0 0 3px rgba(233, 124, 46, .15);
+    }
+
+.od-field textarea {
+    resize: vertical;
+}
+
+.od-field-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+}
+
+.od-btn-primary,
+.od-btn-ghost,
+.od-btn-danger,
+.od-btn-danger-outline {
+    padding: 9px 16px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity .15s, background .15s;
+}
+
+.od-btn-primary {
+    border: none;
+    background: #e97c2e;
+    color: #fff;
+}
+
+    .od-btn-primary:hover:not(:disabled) {
+        opacity: .9;
+    }
+
+    .od-btn-primary:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+.od-btn-ghost {
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #475569;
+}
+
+    .od-btn-ghost:hover {
+        background: #f8fafc;
+    }
+
+.od-btn-danger {
+    border: none;
+    background: #dc2626;
+    color: #fff;
+}
+
+.od-btn-danger-outline {
+    border: 1px solid #fecaca;
+    background: #fff;
+    color: #dc2626;
+}
+
+    .od-btn-danger-outline:hover {
+        background: #fef2f2;
+    }
+
+.od-toggle {
+    padding: 5px 11px;
+    border: none;
+    border-radius: 20px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.od-toggle-on {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.od-item-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 200px;
+}
+
+.od-item-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #f1f5f9;
+    flex-shrink: 0;
+}
+
+.od-item-thumb-empty {
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+}
+
+.od-item-name {
+    font-weight: 800;
+    font-size: 13px;
+}
+
+.od-item-desc {
+    margin-top: 3px;
+    max-width: 280px;
+    color: #94a3b8;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.od-row-actions {
+    display: flex;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .od-menu-form {
+        grid-template-columns: 1fr;
+    }
+}

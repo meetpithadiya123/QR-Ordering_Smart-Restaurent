@@ -5,6 +5,7 @@
 @using Smart_restaurant.Services
 
 @inject OwnerDashboardService OwnerService
+@inject OwnerMenuService MenuService
 @inject ILogger<OwnerDashboard> Logger
 
 <PageTitle>Owner Dashboard | SmartDine</PageTitle>
@@ -222,7 +223,7 @@
                 <div>
                     <span class="od-module-tag">MENU CONTROL</span>
                     <h2>Menu Management</h2>
-                    <p>Manage your restaurant's food items, categories and prices.</p>
+                    <p>Add or remove dishes. Changes appear on the customer menu straight away.</p>
                 </div>
             </div>
 
@@ -230,78 +231,219 @@
                 <div class="od-module-stat">
                     <span class="od-stat-icon">🍽️</span>
                     <div>
-                        <span>Available Food Items</span>
-                        <strong>@dashboard.AvailableMenuItems</strong>
+                        <span>Total Menu Items</span>
+                        <strong>@menuItems.Count</strong>
                     </div>
                 </div>
 
                 <div class="od-module-stat">
-                    <span class="od-stat-icon">🪑</span>
+                    <span class="od-stat-icon">✅</span>
                     <div>
-                        <span>Active Counters</span>
-                        <strong>@dashboard.ActiveCounters / @TotalCounters</strong>
+                        <span>Available to Customers</span>
+                        <strong>@menuItems.Count(m => m.IsAvailable)</strong>
                     </div>
                 </div>
 
                 <div class="od-module-stat">
-                    <span class="od-stat-icon">📋</span>
+                    <span class="od-stat-icon">📂</span>
                     <div>
-                        <span>Orders Today</span>
-                        <strong>@dashboard.TotalOrdersToday</strong>
+                        <span>Active Categories</span>
+                        <strong>@menuCategoryList.Count</strong>
                     </div>
                 </div>
             </div>
 
+            @if (!string.IsNullOrEmpty(menuMessage))
+            {
+                <div class="od-menu-message @(menuMessageIsError ? "od-menu-error" : "od-menu-success")">
+                    @menuMessage
+                </div>
+            }
+
+            <!-- ADD FORM -->
             <div class="od-module-section">
-                <h3>Menu Categories</h3>
-                <p>Categories shown to customers on the ordering menu.</p>
+                <h3>Add New Menu Item</h3>
+                <p>New items are available to customers immediately.</p>
             </div>
 
-            <div class="od-chip-row">
-                @foreach (var category in menuCategories)
-                {
-                    <span class="od-chip od-chip-static">@category</span>
-                }
+            <div class="od-menu-form">
+
+                <div class="od-field">
+                    <label for="menu-name">Item name</label>
+                    <input id="menu-name" type="text" maxlength="100"
+                           placeholder="e.g. Peri Peri Fries"
+                           @bind="newName" @bind:event="oninput" />
+                </div>
+
+                <div class="od-field">
+                    <label for="menu-category">Category</label>
+                    <select id="menu-category" @bind="newCategoryId">
+                        <option value="0">Select category</option>
+                        @foreach (var c in menuCategoryList)
+                        {
+                            <option value="@c.CategoryId">@c.CategoryName</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="od-field">
+                    <label for="menu-price">Price (₹)</label>
+                    <input id="menu-price" type="number" step="0.01" min="0"
+                           placeholder="0.00" @bind="newPrice" />
+                </div>
+
+                <div class="od-field">
+                    <label for="menu-image">Image URL (optional)</label>
+                    <input id="menu-image" type="text"
+                           placeholder="https://..."
+                           @bind="newImageUrl" @bind:event="oninput" />
+                </div>
+
+                <div class="od-field od-field-wide">
+                    <label for="menu-desc">Description</label>
+                    <textarea id="menu-desc" rows="2" maxlength="300"
+                              placeholder="Short description shown to customers"
+                              @bind="newDescription" @bind:event="oninput"></textarea>
+                </div>
+
+                <div class="od-field-actions">
+                    <button type="button" class="od-btn-primary"
+                            @onclick="AddMenuItemAsync" disabled="@isSavingMenu">
+                        @(isSavingMenu ? "Saving…" : "+ Add Item")
+                    </button>
+                    <button type="button" class="od-btn-ghost" @onclick="ClearMenuForm">
+                        Clear
+                    </button>
+                </div>
+
             </div>
 
+            <!-- CURRENT MENU -->
             <div class="od-module-section">
-                <h3>Menu Administration</h3>
-                <p>Tools for maintaining your customer-facing restaurant menu.</p>
+                <h3>Current Menu</h3>
+                <p>@FilteredMenuItems.Count() of @menuItems.Count items shown.</p>
             </div>
 
-            <div class="od-admin-grid">
-                <article class="od-admin-card">
-                    <div class="od-admin-icon">🍕</div>
-                    <h3>Food Items</h3>
-                    <p>Add new dishes, edit food names, descriptions and prices.</p>
-                    <span class="od-module-status">CRUD IMPLEMENTATION NEXT</span>
-                </article>
+            <div class="od-toolbar">
+                <div class="od-chip-row">
+                    <button type="button"
+                            class="od-chip @(menuCategoryFilter == 0 ? "od-chip-active" : "")"
+                            @onclick="() => menuCategoryFilter = 0">
+                        All
+                    </button>
 
-                <article class="od-admin-card">
-                    <div class="od-admin-icon">📂</div>
-                    <h3>Categories</h3>
-                    <p>Manage Pizza, Burgers, Sides, Drinks and Desserts.</p>
-                    <span class="od-module-status">DATABASE CONNECTED NEXT</span>
-                </article>
+                    @foreach (var c in menuCategoryList)
+                    {
+                        var categoryId = c.CategoryId;
+                        <button type="button"
+                                class="od-chip @(menuCategoryFilter == categoryId ? "od-chip-active" : "")"
+                                @onclick="() => menuCategoryFilter = categoryId">
+                            @c.CategoryName
+                        </button>
+                    }
+                </div>
 
-                <article class="od-admin-card">
-                    <div class="od-admin-icon">🖼️</div>
-                    <h3>Food Images</h3>
-                    <p>Upload and manage images for your restaurant food items.</p>
-                    <span class="od-module-status">UPLOAD FEATURE NEXT</span>
-                </article>
-
-                <article class="od-admin-card">
-                    <div class="od-admin-icon">✅</div>
-                    <h3>Availability</h3>
-                    <p>Control whether food items are available to customers.</p>
-                    <span class="od-module-status">CONTROL FEATURE NEXT</span>
-                </article>
+                <input class="od-search" type="search"
+                       placeholder="Search menu items"
+                       @bind="menuSearch" @bind:event="oninput" />
             </div>
+
+            @if (menuLoading)
+            {
+                <div class="od-loading">
+                    <div class="od-spinner"></div>
+                    <p>Loading menu…</p>
+                </div>
+            }
+            else if (!FilteredMenuItems.Any())
+            {
+                <div class="od-empty">
+                    @(menuItems.Count == 0 ? "No menu items yet. Add your first dish above." : "No menu items match your filter.")
+                </div>
+            }
+            else
+            {
+                <div class="od-table-wrap">
+                    <table class="od-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in FilteredMenuItems)
+                            {
+                                <tr @key="item.MenuItemId">
+                                    <td>
+                                        <div class="od-item-cell">
+                                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                            {
+                                                <img class="od-item-thumb" src="@item.ImageUrl" alt="@item.Name" />
+                                            }
+                                            else
+                                            {
+                                                <div class="od-item-thumb od-item-thumb-empty">🍽️</div>
+                                            }
+
+                                            <div>
+                                                <div class="od-item-name">@item.Name</div>
+                                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                                {
+                                                    <div class="od-item-desc">@item.Description</div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <td>@item.CategoryName</td>
+
+                                    <td class="od-amount">₹@item.Price.ToString("N2")</td>
+
+                                    <td>
+                                        <button type="button"
+                                                class="od-toggle @(item.IsAvailable ? "od-toggle-on" : "")"
+                                                title="Click to change availability"
+                                                @onclick="() => ToggleAvailabilityAsync(item.MenuItemId, !item.IsAvailable)">
+                                            @(item.IsAvailable ? "AVAILABLE" : "HIDDEN")
+                                        </button>
+                                    </td>
+
+                                    <td>
+                                        <div class="od-row-actions">
+                                            @if (confirmDeleteId == item.MenuItemId)
+                                            {
+                                                <button type="button" class="od-btn-danger"
+                                                        @onclick="() => DeleteMenuItemAsync(item.MenuItemId)">
+                                                    Confirm delete
+                                                </button>
+                                                <button type="button" class="od-btn-ghost"
+                                                        @onclick="() => confirmDeleteId = null">
+                                                    Cancel
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="od-btn-danger-outline"
+                                                        @onclick="() => confirmDeleteId = item.MenuItemId">
+                                                    Delete
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
 
             <div class="od-module-note">
-                Your existing MenuItems and Categories database tables will be reused.
-                No duplicate tables are required.
+                Items that already appear in past orders cannot be deleted without breaking order
+                history, so they are set to HIDDEN instead. Hidden items no longer show to customers.
             </div>
 
         </div>
@@ -702,8 +844,29 @@
     private string orderFilter = "All";
     private string orderSearch = "";
 
-    // Menu section
-    private readonly string[] menuCategories = { "Pizza", "Burgers", "Sides", "Drinks", "Desserts" };
+    // Menu management
+    private List<OwnerMenuItemRow> menuItems = new();
+    private List<OwnerCategoryRow> menuCategoryList = new();
+    private bool menuLoading;
+    private bool isSavingMenu;
+    private string menuMessage = "";
+    private bool menuMessageIsError;
+    private int? confirmDeleteId;
+    private int menuCategoryFilter;      // 0 = all categories
+    private string menuSearch = "";
+
+    // Add-item form
+    private string newName = "";
+    private string newDescription = "";
+    private string newImageUrl = "";
+    private int newCategoryId;
+    private decimal? newPrice;
+
+    private IEnumerable<OwnerMenuItemRow> FilteredMenuItems =>
+        menuItems.Where(m =>
+            (menuCategoryFilter == 0 || m.CategoryId == menuCategoryFilter) &&
+            (string.IsNullOrWhiteSpace(menuSearch) ||
+             m.Name.Contains(menuSearch.Trim(), StringComparison.OrdinalIgnoreCase)));
 
     // Customers section (derived from the latest orders)
     private sealed record CustomerActivity(
@@ -723,8 +886,10 @@
     [SupplyParameterFromQuery(Name = "section")]
     public string? Section { get; set; }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
+        var previousSection = activeSection;
+
         activeSection = (Section?.Trim().ToLowerInvariant()) switch
         {
             "menu" => "Menu Management",
@@ -738,6 +903,148 @@
         errorMessage = "";
         orderFilter = "All";
         orderSearch = "";
+        confirmDeleteId = null;
+        menuMessage = "";
+
+        if (activeSection == "Menu Management" && previousSection != "Menu Management")
+            await LoadMenuAsync();
+    }
+
+
+    // =========================================
+    // MENU MANAGEMENT
+    // =========================================
+
+    private async Task LoadMenuAsync(bool showSpinner = true)
+    {
+        if (showSpinner)
+            menuLoading = true;
+
+        try
+        {
+            menuItems = await MenuService.GetMenuItemsAsync();
+            menuCategoryList = await MenuService.GetCategoriesAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load menu items.");
+            ShowMenuMessage("Unable to load the menu. Please try again.", true);
+        }
+        finally
+        {
+            menuLoading = false;
+        }
+    }
+
+    private async Task AddMenuItemAsync()
+    {
+        if (isSavingMenu)
+            return;
+
+        if (newPrice is null)
+        {
+            ShowMenuMessage("Please enter a price.", true);
+            return;
+        }
+
+        isSavingMenu = true;
+
+        try
+        {
+            var (success, message) = await MenuService.AddMenuItemAsync(
+                newName,
+                newCategoryId,
+                newPrice.Value,
+                newDescription,
+                newImageUrl);
+
+            ShowMenuMessage(message, !success);
+
+            if (success)
+            {
+                ClearMenuForm();
+                await LoadMenuAsync(showSpinner: false);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to add menu item.");
+            ShowMenuMessage("Unable to add the item. Please try again.", true);
+        }
+        finally
+        {
+            isSavingMenu = false;
+        }
+    }
+
+    private async Task ToggleAvailabilityAsync(int menuItemId, bool isAvailable)
+    {
+        try
+        {
+            var ok = await MenuService.SetAvailabilityAsync(menuItemId, isAvailable);
+
+            ShowMenuMessage(
+                ok ? (isAvailable ? "Item is now available to customers."
+                                  : "Item is now hidden from customers.")
+                   : "That item no longer exists.",
+                !ok);
+
+            await LoadMenuAsync(showSpinner: false);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to change availability.");
+            ShowMenuMessage("Unable to update the item. Please try again.", true);
+        }
+    }
+
+    private async Task DeleteMenuItemAsync(int menuItemId)
+    {
+        confirmDeleteId = null;
+
+        try
+        {
+            var result = await MenuService.DeleteMenuItemAsync(menuItemId);
+
+            switch (result)
+            {
+                case MenuDeleteResult.Deleted:
+                    ShowMenuMessage("Menu item deleted.", false);
+                    break;
+
+                case MenuDeleteResult.HiddenBecauseOrdered:
+                    ShowMenuMessage(
+                        "This item is part of past orders, so it was hidden from customers instead of deleted.",
+                        false);
+                    break;
+
+                default:
+                    ShowMenuMessage("That item no longer exists.", true);
+                    break;
+            }
+
+            await LoadMenuAsync(showSpinner: false);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to delete menu item.");
+            ShowMenuMessage("Unable to delete the item. Please try again.", true);
+        }
+    }
+
+    private void ClearMenuForm()
+    {
+        newName = "";
+        newDescription = "";
+        newImageUrl = "";
+        newCategoryId = 0;
+        newPrice = null;
+    }
+
+    private void ShowMenuMessage(string message, bool isError)
+    {
+        menuMessage = message;
+        menuMessageIsError = isError;
     }
 
 
