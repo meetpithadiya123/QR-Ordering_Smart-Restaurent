@@ -1,13 +1,14 @@
 <div align="center">
 
+<img src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:6366F1,50:EC4899,100:F59E0B&text=SmartDine&fontColor=ffffff&fontSize=72&fontAlignY=38&desc=Scan%20%E2%80%A2%20Order%20%E2%80%A2%20Serve%20%E2%80%A2%20Analyze&descSize=20&descAlignY=60&animation=fadeIn" alt="SmartDine banner" width="100%" />
+
+<a href="https://github.com/"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3000&pause=900&color=EC4899&center=true&vCenter=true&width=720&lines=From+the+first+QR+scan+to+the+final+report;Live+kitchen+%26+waiter+dashboards;Real-time+revenue+analytics+for+owners;No+app.+No+commissions.+No+paper+slips." alt="Typing animation" /></a>
+
 <br />
 
-# 🍽️ SmartDine
-
-**From the first QR scan to the final report — restaurant operations, beautifully connected.**
-
-A full-stack dine-in restaurant management platform built with **.NET 10**, **Blazor**, and **SQL Server**.  
-Guests order from their table, kitchens and waiters run on live dashboards, and owners track every table, order, and rupee in real time.
+**A full-stack dine-in restaurant management platform built with .NET 10, Blazor and SQL Server.**
+Guests order from their table, kitchens and waiters run on live dashboards,
+and owners track every table, order, and rupee in real time.
 
 <br />
 
@@ -16,15 +17,35 @@ Guests order from their table, kitchens and waiters run on live dashboards, and 
 [![EF Core](https://img.shields.io/badge/EF%20Core-10.0-68217A?style=for-the-badge)](https://learn.microsoft.com/ef/core/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-SmartDineDb-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
 [![QuestPDF](https://img.shields.io/badge/QuestPDF-Community-F59E0B?style=for-the-badge)](https://www.questpdf.com/)
-[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-10B981?style=for-the-badge)](#contributing)
+[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-10B981?style=for-the-badge)](#-contributing)
+
+<br />
+
+<a href="#-quick-start-in-60-seconds"><img src="https://img.shields.io/badge/🚀_QUICK_START-6366F1?style=for-the-badge&labelColor=1E1B4B" alt="Quick Start" /></a>
+<a href="#-features"><img src="https://img.shields.io/badge/✨_FEATURES-EC4899?style=for-the-badge&labelColor=500724" alt="Features" /></a>
+<a href="#-architecture"><img src="https://img.shields.io/badge/🏗️_ARCHITECTURE-10B981?style=for-the-badge&labelColor=064E3B" alt="Architecture" /></a>
+<a href="#-role-guide"><img src="https://img.shields.io/badge/🧭_ROLE_GUIDE-F59E0B?style=for-the-badge&labelColor=451A03" alt="Role Guide" /></a>
+
+<br /><br />
+
+<table>
+  <tr>
+    <td align="center" width="140"><h2>4</h2><sub><b>Live Portals</b></sub></td>
+    <td align="center" width="140"><h2>6</h2><sub><b>Secure Table QRs</b></sub></td>
+    <td align="center" width="140"><h2>5</h2><sub><b>Order Stages</b></sub></td>
+    <td align="center" width="140"><h2>64</h2><sub><b>Char QR Tokens</b></sub></td>
+    <td align="center" width="140"><h2>0</h2><sub><b>Commissions</b></sub></td>
+  </tr>
+</table>
 
 <br />
 
 <p>
   <a href="#-overview"><strong>Overview</strong></a> &nbsp;•&nbsp;
+  <a href="#-how-it-works"><strong>How It Works</strong></a> &nbsp;•&nbsp;
   <a href="#-features"><strong>Features</strong></a> &nbsp;•&nbsp;
-  <a href="#-tech-stack"><strong>Tech Stack</strong></a> &nbsp;•&nbsp;
-  <a href="#-architecture"><strong>Architecture</strong></a> &nbsp;•&nbsp;
+  <a href="#%EF%B8%8F-tech-stack"><strong>Tech Stack</strong></a> &nbsp;•&nbsp;
+  <a href="#%EF%B8%8F-architecture"><strong>Architecture</strong></a> &nbsp;•&nbsp;
   <a href="#-getting-started"><strong>Getting Started</strong></a> &nbsp;•&nbsp;
   <a href="#-role-guide"><strong>Role Guide</strong></a> &nbsp;•&nbsp;
   <a href="#-project-structure"><strong>Structure</strong></a>
@@ -34,12 +55,46 @@ Guests order from their table, kitchens and waiters run on live dashboards, and 
 
 ---
 
+## 🚀 Quick Start in 60 Seconds
+
+```bash
+git clone https://github.com/<your-username>/smart_restaurent.git
+cd smart_restaurent/Smart_restaurent
+dotnet ef database update
+dotnet run
+```
+
+Then open **`http://localhost:5090`** ➔ visit **`/qr-codes`** once to provision the six table QRs ➔ sign in at **`/owner/login`** with `owner` / `owner123`.
+
+> [!TIP]
+> Need the full walkthrough (prerequisites, starter menu SQL, LAN testing)? Jump to [Getting Started](#-getting-started).
+
+---
+
 ## ✨ Overview
 
 **SmartDine** unifies the entire dine-in restaurant workflow inside a single web application. Each table (**Counter**) has a cryptographically secured QR code. Guests scan, register, and order straight from their phone. Orders stream to the kitchen display, follow a strict preparation lifecycle, and alert waiters for delivery — while the owner monitors live table occupancy, revenue analytics, printable QR cards, and CSV reports.
 
-> **No mobile app. No third-party commissions. No paper order slips.**  
+> **No mobile app. No third-party commissions. No paper order slips.**
 > Built for real service: token-verified QR entry, immutable order-line pricing snapshots, automatic table session rollups, and dedicated dashboards tuned for busy shifts.
+
+### 🔄 How It Works
+
+```mermaid
+flowchart LR
+    A["📱 Guest scans<br/>table QR"] --> B["📝 Registers<br/>name · mobile · party"]
+    B --> C["🍕 Orders from<br/>digital menu"]
+    C --> D["👨‍🍳 Kitchen<br/>Accept → Prepare → Ready"]
+    D --> E["🧑‍💼 Waiter<br/>delivers to table"]
+    E --> F["📊 Owner sees<br/>revenue & reports"]
+
+    style A fill:#6366F1,stroke:#4338CA,color:#fff
+    style B fill:#8B5CF6,stroke:#6D28D9,color:#fff
+    style C fill:#EC4899,stroke:#BE185D,color:#fff
+    style D fill:#F59E0B,stroke:#B45309,color:#fff
+    style E fill:#10B981,stroke:#047857,color:#fff
+    style F fill:#0EA5E9,stroke:#0369A1,color:#fff
+```
 
 ### Core Concepts
 
@@ -315,7 +370,7 @@ dotnet dev-certs https --trust
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/smart_restaurent.git
+git clone https://github.com/<your-username>/smart_restaurent.git
 cd smart_restaurent
 ```
 
@@ -562,5 +617,9 @@ Built with [.NET](https://dotnet.microsoft.com/) · [Blazor](https://dotnet.micr
 **🍽️ SmartDine** — *Good food, smart service.*
 
 If you found this project useful, consider giving it a ⭐!
+
+<br />
+
+<img src="https://capsule-render.vercel.app/api?type=waving&height=120&color=0:F59E0B,50:EC4899,100:6366F1&section=footer" alt="footer wave" width="100%" />
 
 </div>
