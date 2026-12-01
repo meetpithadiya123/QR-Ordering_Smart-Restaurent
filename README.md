@@ -61,51 +61,89 @@ Customer Menu · Kitchen Display · Waiter Alert · Owner Counter Board · Repor
 
 ## 🚀 Features
 
+<p align="center">
+  <em>Four dedicated portals engineered as a unified, real-time restaurant ecosystem.</em>
+</p>
+
+<br />
+
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>📱 Guest Experience</h3>
-      <ul>
-        <li><strong>Scan-to-Order:</strong> Token-verified table registration via QR scan.</li>
-        <li><strong>Quick Onboarding:</strong> Name, 10-digit mobile number, and party size.</li>
-        <li><strong>Digital Menu:</strong> Category filters with counts, live search, dish cards, and slide-out cart.</li>
-        <li><strong>Live Tracking:</strong> 6-minute prep countdown and real-time order status timeline.</li>
-        <li><strong>Call Waiter:</strong> One-tap assistance with a server-backed <strong>3-minute cooldown</strong> timer.</li>
-        <li><strong>Mobile-First UI:</strong> Designed for effortless one-handed browsing.</li>
-      </ul>
+      <div align="center">
+        <br />
+        <img src="https://img.shields.io/badge/📱_GUEST_EXPERIENCE-SCAN_•_ORDER_•_TRACK-6366F1?style=for-the-badge&labelColor=1E1B4B" alt="Guest Experience" />
+        <br />
+        <sub><em>Frictionless mobile-first dining straight from the table</em></sub>
+      </div>
+      <br />
+      <blockquote>
+        <ul>
+          <li><strong>Scan-to-Order:</strong> Token-verified table registration via QR scan.</li>
+          <li><strong>Quick Onboarding:</strong> Name, <code>10-digit</code> mobile number, and party size.</li>
+          <li><strong>Digital Menu:</strong> Category filters with counts, live search, dish cards, and slide-out cart.</li>
+          <li><strong>Live Tracking:</strong> <code>6-min</code> prep countdown and real-time order status timeline.</li>
+          <li><strong>Call Waiter:</strong> One-tap assistance with a server-backed <code>3-min</code> cooldown timer.</li>
+          <li><strong>Mobile-First UI:</strong> Built for effortless one-handed browsing.</li>
+        </ul>
+      </blockquote>
     </td>
     <td width="50%" valign="top">
-      <h3>👨‍🍳 Kitchen Display</h3>
-      <ul>
-        <li><strong>Live Order Queue:</strong> Auto-refreshes every <strong>2 seconds</strong>.</li>
-        <li><strong>Fresh-Order Alert:</strong> Newly arrived orders flash for <strong>5 seconds</strong> with a "New order" banner (silent on initial load).</li>
-        <li><strong>Strict State Machine:</strong> Enforces valid transitions: <code>Accept → Start Preparing → Mark Ready</code>.</li>
-        <li><strong>Service-Ready Cards:</strong> Table, guest, timestamp, items, and quantities at a glance.</li>
-        <li><strong>Kanban Columns:</strong> Clean separation across <em>New Order</em>, <em>Preparing</em>, and <em>Completed</em>.</li>
-      </ul>
+      <div align="center">
+        <br />
+        <img src="https://img.shields.io/badge/👨‍🍳_KITCHEN_DISPLAY-LIVE_KANBAN_QUEUE-F59E0B?style=for-the-badge&labelColor=451A03" alt="Kitchen Display" />
+        <br />
+        <sub><em>Zero-lag ticket flow built for peak service hours</em></sub>
+      </div>
+      <br />
+      <blockquote>
+        <ul>
+          <li><strong>Live Order Queue:</strong> Auto-refreshes every <code>2s</code>.</li>
+          <li><strong>Fresh-Order Alert:</strong> New tickets flash for <code>5s</code> with a <em>"New order"</em> banner (silent on initial load).</li>
+          <li><strong>Strict State Machine:</strong> Enforces valid transitions:<br /><code>Accept</code> ➔ <code>Start Preparing</code> ➔ <code>Mark Ready</code></li>
+          <li><strong>Service-Ready Cards:</strong> Table, guest, timestamp, items, and quantities at a glance.</li>
+          <li><strong>Kanban Columns:</strong> Clean separation across <em>New Order</em>, <em>Preparing</em>, and <em>Completed</em>.</li>
+        </ul>
+      </blockquote>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🧑‍💼 Waiter Dashboard</h3>
-      <ul>
-        <li><strong>Ready Queue:</strong> Displays all dishes ready for table delivery with guest details.</li>
-        <li><strong>One-Tap Delivery:</strong> Marking an order delivered syncs instantly across all portals.</li>
-        <li><strong>Customer Calls:</strong> Acknowledge and complete live table assistance requests.</li>
-        <li><strong>New-Call Highlight:</strong> Flashes new alerts for <strong>3 seconds</strong> so nothing gets missed.</li>
-        <li><strong>Live Sync:</strong> Polls automatically every <strong>3 seconds</strong>.</li>
-      </ul>
+      <div align="center">
+        <br />
+        <img src="https://img.shields.io/badge/🧑‍💼_WAITER_DASHBOARD-DELIVER_&_ASSIST-10B981?style=for-the-badge&labelColor=064E3B" alt="Waiter Dashboard" />
+        <br />
+        <sub><em>Instant floor coordination between kitchen and tables</em></sub>
+      </div>
+      <br />
+      <blockquote>
+        <ul>
+          <li><strong>Ready Queue:</strong> Displays all dishes ready for table delivery with guest details.</li>
+          <li><strong>One-Tap Delivery:</strong> Marking an order delivered syncs instantly across all portals.</li>
+          <li><strong>Customer Calls:</strong> Acknowledge and complete live table assistance requests.</li>
+          <li><strong>New-Call Highlight:</strong> Flashes incoming alerts for <code>3s</code> so nothing gets missed.</li>
+          <li><strong>Live Sync:</strong> Polls automatically every <code>3s</code>.</li>
+        </ul>
+      </blockquote>
     </td>
     <td width="50%" valign="top">
-      <h3>📊 Owner Control Room</h3>
-      <ul>
-        <li><strong>Secure Login:</strong> PBKDF2-SHA256 password hashing with scoped owner sessions.</li>
-        <li><strong>Live KPIs:</strong> Today's orders, sales, active/ready orders, active counters, and recent activity.</li>
-        <li><strong>Counter Board & History:</strong> Live table occupancy, spend rollups, one-click <em>Mark as Free</em>, and permanent session logs.</li>
-        <li><strong>Menu & Order Manager:</strong> Add/edit/hide dishes (safely preserving order history) and filter all orders.</li>
-        <li><strong>BI & Exports:</strong> Revenue trends, peak hours, top dishes, top customers, and <strong>CSV export</strong>.</li>
-        <li><strong>QR Studio:</strong> Generate 6 secure table QRs, export individual PNGs, or download a <strong>6-page print-ready PDF</strong>.</li>
-      </ul>
+      <div align="center">
+        <br />
+        <img src="https://img.shields.io/badge/📊_OWNER_CONTROL_ROOM-LIVE_BI_&_OPS-EC4899?style=for-the-badge&labelColor=500724" alt="Owner Control Room" />
+        <br />
+        <sub><em>Complete command over tables, menu, revenue, and QR assets</em></sub>
+      </div>
+      <br />
+      <blockquote>
+        <ul>
+          <li><strong>Secure Login:</strong> <code>PBKDF2-SHA256</code> password hashing with scoped owner sessions.</li>
+          <li><strong>Live KPIs:</strong> Today's orders, sales, active/ready orders, active counters, and recent activity.</li>
+          <li><strong>Counter Board &amp; History:</strong> Live table occupancy, spend rollups, one-click <em>Mark as Free</em>, and session logs.</li>
+          <li><strong>Menu &amp; Order Manager:</strong> Add/edit/hide dishes (preserving order history) and filter all orders.</li>
+          <li><strong>BI &amp; Exports:</strong> Revenue trends, peak hours, top dishes, top customers, and <code>CSV</code> export.</li>
+          <li><strong>QR Studio:</strong> Generate <code>6</code> secure table QRs, export PNGs, or download a <code>6-page</code> print-ready PDF.</li>
+        </ul>
+      </blockquote>
     </td>
   </tr>
 </table>
