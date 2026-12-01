@@ -16,9 +16,21 @@ namespace Smart_restaurant.Models
 
         public bool IsActive { get; set; } = true;
 
+        // Current table occupancy, controlled by the owner.
+        public bool IsOccupied { get; set; }
+
+        public int? OccupiedByCustomerId { get; set; }
+
+        public DateTime? OccupiedSinceUtc { get; set; }
+
+        public Customer? OccupiedByCustomer { get; set; }
+
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
         public ICollection<RestaurantOrder> Orders { get; set; }
             = new List<RestaurantOrder>();
+
+        public ICollection<CounterSession> Sessions { get; set; }
+            = new List<CounterSession>();
     }
 }

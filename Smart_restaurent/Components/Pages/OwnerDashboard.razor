@@ -6,6 +6,7 @@
 
 @inject OwnerDashboardService OwnerService
 @inject OwnerMenuService MenuService
+@inject CounterAvailabilityService CounterAvailabilityService
 @inject OwnerSession OwnerSession
 @inject NavigationManager Navigation
 @inject ILogger<OwnerDashboard> Logger
@@ -36,9 +37,10 @@
                 @((dashboard.DashboardDate == default ? DateTime.Today : dashboard.DashboardDate).ToString("dd MMM yyyy"))
             </div>
 
-            <button class="od-refresh-btn" @onclick="LoadDashboard" disabled="@isLoading" type="button">
+            <button class="od-refresh-btn" @onclick="RefreshCurrentSection"
+                    disabled="@(isLoading || countersLoading)" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                     class="@(isLoading ? "od-spin" : "")" width="15" height="15">
+                     class="@((isLoading || countersLoading) ? "od-spin" : "")" width="15" height="15">
                     <polyline points="23 4 23 10 17 10" />
                     <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
                 </svg>
@@ -220,6 +222,250 @@
                 }
             </div>
         }
+    }
+    else if (activeSection == "Counter Availability")
+    {
+        <div class="od-module-page">
+
+            <div class="od-module-header">
+                <div>
+                    <span class="od-module-tag">TABLE FLOOR</span>
+                    <h2>Counter Availability</h2>
+                    <p>
+                        See which counter is occupied, who is seated there, and free a
+                        table as soon as the guests have finished.
+                    </p>
+                </div>
+            </div>
+
+            <div class="od-module-stats od-counter-stats">
+                <div class="od-module-stat">
+                    <span class="od-stat-icon">🟢</span>
+                    <div>
+                        <span>Free Counters</span>
+                        <strong>@counterData.FreeCount / @counterData.Counters.Count</strong>
+                    </div>
+                </div>
+
+                <div class="od-module-stat">
+                    <span class="od-stat-icon">🪑</span>
+                    <div>
+                        <span>Occupied Counters</span>
+                        <strong>@counterData.OccupiedCount</strong>
+                    </div>
+                </div>
+
+                <div class="od-module-stat">
+                    <span class="od-stat-icon">🧾</span>
+                    <div>
+                        <span>Active Orders</span>
+                        <strong>@counterData.ActiveOrders</strong>
+                    </div>
+                </div>
+
+                <div class="od-module-stat">
+                    <span class="od-stat-icon">📚</span>
+                    <div>
+                        <span>Sessions Today</span>
+                        <strong>@counterData.SessionsToday</strong>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(counterMessage))
+            {
+                <div class="od-counter-message @(counterMessageIsError ? "od-counter-message-error" : "od-counter-message-success")">
+                    @counterMessage
+                </div>
+            }
+
+            @if (countersLoading)
+            {
+                <div class="od-loading">
+                    <div class="od-spinner"></div>
+                    <p>Loading counter availability…</p>
+                </div>
+            }
+            else if (counterData.Counters.Count == 0)
+            {
+                <div class="od-empty">No counters have been configured yet.</div>
+            }
+            else
+            {
+                <div class="od-counter-grid">
+                    @foreach (var counter in counterData.Counters)
+                    {
+                        <article class="od-counter-card @(counter.IsOccupied ? "od-counter-busy" : "od-counter-free")"
+                                 @key="counter.CounterId">
+
+                            <div class="od-counter-head">
+                                <div class="od-counter-title">
+                                    <span class="od-counter-number">@counter.CounterId.ToString("00")</span>
+                                    <div>
+                                        <h3>@counter.CounterName</h3>
+                                        <span>@(counter.IsOccupied ? "Guest seated" : "Ready for guests")</span>
+                                    </div>
+                                </div>
+
+                                <span class="od-counter-pill @(counter.IsOccupied ? "od-pill-busy" : "od-pill-free")">
+                                    @(counter.IsOccupied ? "OCCUPIED" : "FREE")
+                                </span>
+                            </div>
+
+                            @if (counter.IsOccupied)
+                            {
+                                <div class="od-counter-guest">
+                                    <div class="od-counter-avatar">@GetInitial(counter.CustomerName)</div>
+
+                                    <div class="od-counter-guest-info">
+                                        <strong>
+                                            @(string.IsNullOrWhiteSpace(counter.CustomerName)
+                                                ? "Customer"
+                                                : counter.CustomerName)
+                                        </strong>
+                                        <span>
+                                            @FormatGuests(counter.Guests)
+                                            · since @FormatLocalTime(counter.OccupiedSinceUtc)
+                                        </span>
+                                    </div>
+
+                                    <span class="od-counter-duration">
+                                        @FormatDuration(counter.OccupiedSinceUtc)
+                                    </span>
+                                </div>
+
+                                <div class="od-counter-metrics">
+                                    <div>
+                                        <span>Orders</span>
+                                        <strong>@counter.SessionOrderCount</strong>
+                                    </div>
+                                    <div>
+                                        <span>Spent</span>
+                                        <strong>₹@counter.SessionTotal.ToString("N2")</strong>
+                                    </div>
+                                    <div>
+                                        <span>Waiter calls</span>
+                                        <strong>@counter.PendingWaiterCalls</strong>
+                                    </div>
+                                </div>
+
+                                @if (counter.CurrentOrders.Count > 0)
+                                {
+                                    <div class="od-counter-orders">
+                                        <span class="od-counter-orders-label">CURRENT ORDERS</span>
+
+                                        @foreach (var order in counter.CurrentOrders)
+                                        {
+                                            <div class="od-counter-order-row" @key="order.RestaurantOrderId">
+                                                <span class="od-counter-order-num">@order.OrderNumber</span>
+                                                <span class="od-status @GetStatusClass(order.Status)">@order.Status</span>
+                                                <strong>₹@order.TotalAmount.ToString("N2")</strong>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="od-counter-no-orders">
+                                        No orders placed at this counter yet.
+                                    </div>
+                                }
+
+                                <div class="od-counter-actions">
+                                    @if (freeingCounterId == counter.CounterId)
+                                    {
+                                        <span class="od-counter-confirm-text">Free this counter?</span>
+                                        <button type="button"
+                                                class="od-btn-primary"
+                                                disabled="@isFreeingCounter"
+                                                @onclick="() => FreeCounterAsync(counter.CounterId)">
+                                            @(isFreeingCounter ? "Freeing…" : "Yes, mark free")
+                                        </button>
+                                        <button type="button"
+                                                class="od-btn-ghost"
+                                                disabled="@isFreeingCounter"
+                                                @onclick="() => freeingCounterId = null">
+                                            Cancel
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="od-counter-free-btn"
+                                                @onclick="() => freeingCounterId = counter.CounterId">
+                                            Mark as Free
+                                        </button>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="od-counter-idle">
+                                    <span class="od-counter-idle-icon">🪑</span>
+                                    <div>
+                                        <strong>Table is available</strong>
+                                        <p>A new guest can scan the QR code for this counter.</p>
+                                    </div>
+                                </div>
+
+                                <div class="od-counter-actions od-counter-actions-end">
+                                    <span class="od-counter-awaiting">Awaiting the next guest</span>
+                                </div>
+                            }
+
+                        </article>
+                    }
+                </div>
+
+                <div class="od-module-section">
+                    <h3>Counter History</h3>
+                    <p>Closed sessions from all six counters, newest first.</p>
+                </div>
+
+                @if (counterData.History.Count == 0)
+                {
+                    <div class="od-empty">
+                        No closed counter sessions yet. When you mark an occupied
+                        table free, its complete session will appear here.
+                    </div>
+                }
+                else
+                {
+                    <div class="od-table-wrap">
+                        <table class="od-table od-counter-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Counter</th>
+                                    <th>Customer</th>
+                                    <th>Guests</th>
+                                    <th>Opened</th>
+                                    <th>Closed</th>
+                                    <th>Duration</th>
+                                    <th>Orders</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var session in counterData.History)
+                                {
+                                    <tr @key="session.CounterSessionId">
+                                        <td><strong>@session.CounterName</strong></td>
+                                        <td>@session.CustomerName</td>
+                                        <td>@FormatGuests(session.Guests)</td>
+                                        <td class="od-date-cell">@FormatLocalDateTime(session.StartedAtUtc)</td>
+                                        <td class="od-date-cell">@FormatLocalDateTime(session.EndedAtUtc)</td>
+                                        <td>@FormatSessionDuration(session.StartedAtUtc, session.EndedAtUtc)</td>
+                                        <td>@session.OrderCount</td>
+                                        <td class="od-amount">₹@session.TotalAmount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+
+        </div>
     }
     else if (activeSection == "Menu Management")
     {
@@ -775,6 +1021,14 @@
     private string orderFilter = "All";
     private string orderSearch = "";
 
+    // Counter availability
+    private CounterAvailabilityData counterData = new();
+    private bool countersLoading;
+    private bool isFreeingCounter;
+    private int? freeingCounterId;
+    private string counterMessage = "";
+    private bool counterMessageIsError;
+
     // Menu management
     private List<OwnerMenuItemRow> menuItems = new();
     private List<OwnerCategoryRow> menuCategoryList = new();
@@ -823,6 +1077,7 @@
 
         activeSection = (Section?.Trim().ToLowerInvariant()) switch
         {
+            "counters" => "Counter Availability",
             "menu" => "Menu Management",
             "orders" => "Orders",
             "customers" => "Customers",
@@ -836,9 +1091,145 @@
         orderSearch = "";
         confirmDeleteId = null;
         menuMessage = "";
+        counterMessage = "";
+        freeingCounterId = null;
+
+        if (activeSection == "Counter Availability" && previousSection != "Counter Availability")
+            await LoadCountersAsync();
 
         if (activeSection == "Menu Management" && previousSection != "Menu Management")
             await LoadMenuAsync();
+    }
+
+
+    // =========================================
+    // COUNTER AVAILABILITY
+    // =========================================
+
+    private async Task RefreshCurrentSection()
+    {
+        if (activeSection == "Counter Availability")
+        {
+            counterMessage = "";
+            await LoadCountersAsync();
+            return;
+        }
+
+        await LoadDashboard();
+    }
+
+    private async Task LoadCountersAsync(bool showSpinner = true)
+    {
+        if (showSpinner)
+            countersLoading = true;
+
+        try
+        {
+            counterData = await CounterAvailabilityService.GetOverviewAsync();
+            freeingCounterId = null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load counter availability.");
+            counterMessage = "Unable to load counter availability. Please try again.";
+            counterMessageIsError = true;
+        }
+        finally
+        {
+            countersLoading = false;
+        }
+    }
+
+    private async Task FreeCounterAsync(int counterId)
+    {
+        if (isFreeingCounter)
+            return;
+
+        isFreeingCounter = true;
+        counterMessage = "";
+
+        try
+        {
+            var result = await CounterAvailabilityService
+                .FreeCounterAsync(counterId);
+
+            counterMessage = result.Message;
+            counterMessageIsError = !result.Success;
+
+            await LoadCountersAsync(showSpinner: false);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to free counter {CounterId}.", counterId);
+            counterMessage = "Unable to free that counter. Please try again.";
+            counterMessageIsError = true;
+        }
+        finally
+        {
+            isFreeingCounter = false;
+        }
+    }
+
+    private static string GetInitial(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "G";
+
+        return name.Trim()[0].ToString().ToUpperInvariant();
+    }
+
+    private static string FormatGuests(int guests) => guests switch
+    {
+        <= 0 => "—",
+        1 => "1 guest",
+        _ => $"{guests} guests"
+    };
+
+    private static string FormatLocalTime(DateTime? utc)
+    {
+        if (utc is null || utc == DateTime.MinValue)
+            return "—";
+
+        return utc.Value.ToLocalTime().ToString("hh:mm tt");
+    }
+
+    private static string FormatLocalDateTime(DateTime utc)
+    {
+        if (utc == DateTime.MinValue)
+            return "—";
+
+        return utc.ToLocalTime().ToString("dd MMM, hh:mm tt");
+    }
+
+    private static string FormatDuration(DateTime? startUtc)
+    {
+        if (startUtc is null)
+            return "—";
+
+        var start = DateTime.SpecifyKind(startUtc.Value, DateTimeKind.Utc);
+        var span = DateTime.UtcNow - start;
+
+        if (span < TimeSpan.Zero)
+            span = TimeSpan.Zero;
+
+        return span.TotalHours >= 1
+            ? $"{(int)span.TotalHours}h {span.Minutes}m"
+            : $"{Math.Max(1, (int)span.TotalMinutes)} min";
+    }
+
+    private static string FormatSessionDuration(DateTime startUtc, DateTime endUtc)
+    {
+        if (startUtc == DateTime.MinValue || endUtc == DateTime.MinValue)
+            return "—";
+
+        var span = endUtc - startUtc;
+
+        if (span < TimeSpan.Zero)
+            span = TimeSpan.Zero;
+
+        return span.TotalHours >= 1
+            ? $"{(int)span.TotalHours}h {span.Minutes}m"
+            : $"{Math.Max(1, (int)span.TotalMinutes)} min";
     }
 
 

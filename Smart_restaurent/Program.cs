@@ -20,6 +20,7 @@ builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
 builder.Services.AddScoped<Smart_restaurant.Services.CustomerSession>();
 builder.Services.AddScoped<Smart_restaurant.Services.CounterQrService>();
 builder.Services.AddScoped<Smart_restaurant.Services.CounterService>();
+builder.Services.AddScoped<Smart_restaurant.Services.CounterAvailabilityService>();
 builder.Services.AddScoped<Smart_restaurant.Services.QrPdfService>();
 
 builder.Services.AddScoped<Smart_restaurant.Services.CustomerService>();

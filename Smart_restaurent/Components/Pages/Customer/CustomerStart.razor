@@ -6,6 +6,7 @@
 @using Smart_restaurant.Models
 
 @inject Smart_restaurant.Services.CounterService CounterService
+@inject Smart_restaurant.Services.CounterAvailabilityService CounterAvailabilityService
 @inject Smart_restaurant.Services.CustomerService CustomerService
 @inject Smart_restaurant.Services.CustomerSession CustomerSession
 @inject NavigationManager Navigation
@@ -379,6 +380,21 @@
             CustomerSession.CounterId = counter.CounterId;
 
             CustomerSession.CounterName = counter.CounterName;
+
+            // Mark the table occupied for the owner's counter board.
+            try
+            {
+                await CounterAvailabilityService.OccupyCounterAsync(
+                    counter.CounterId,
+                    customerId);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(
+                    ex,
+                    "Unable to mark {CounterName} as occupied.",
+                    counter.CounterName);
+            }
 
             // Display success popup.
             detailsSubmitted = true;

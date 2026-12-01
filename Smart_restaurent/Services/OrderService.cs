@@ -72,9 +72,9 @@ namespace Smart_restaurant.Services
                     "Customer record not found. Please register again.");
             }
 
-            // Validate the QR token and its counter.
+            // Validate the QR token and its counter. The entity is tracked
+            // because a successful order also marks the table as occupied.
             var counter = await db.Counters
-                .AsNoTracking()
                 .SingleOrDefaultAsync(c =>
                     c.CounterId == counterId &&
                     c.QrToken == token &&
@@ -149,6 +149,30 @@ namespace Smart_restaurant.Services
                 await db.Database.BeginTransactionAsync();
 
             db.RestaurantOrders.Add(order);
+
+            // Opening an order also opens the table session when the
+            // customer did not already occupy it during registration.
+            var openSession = await db.CounterSessions
+                .FirstOrDefaultAsync(s =>
+                    s.CounterId == counterId &&
+                    s.EndedAtUtc == null);
+
+            if (!counter.IsOccupied)
+            {
+                counter.IsOccupied = true;
+                counter.OccupiedByCustomerId = customerId;
+                counter.OccupiedSinceUtc = order.OrderedAtUtc;
+            }
+
+            if (openSession == null)
+            {
+                db.CounterSessions.Add(new CounterSession
+                {
+                    CounterId = counterId,
+                    CustomerId = counter.OccupiedByCustomerId ?? customerId,
+                    StartedAtUtc = counter.OccupiedSinceUtc ?? order.OrderedAtUtc
+                });
+            }
 
             await db.SaveChangesAsync();
 

@@ -88,8 +88,15 @@
                     {
                         @foreach (var order in NewOrders)
                         {
-                            <article class="kitchen-order-card"
+                            <article class="kitchen-order-card @(freshOrderIds.Contains(order.RestaurantOrderId) ? "fresh-order" : "")"
                                      @key="order.RestaurantOrderId">
+
+                                @if (freshOrderIds.Contains(order.RestaurantOrderId))
+                                {
+                                    <div class="fresh-order-banner">
+                                        🔔 New order just arrived
+                                    </div>
+                                }
 
                                 <div class="order-card-top">
                                     <strong>@order.OrderNumber</strong>
@@ -347,9 +354,17 @@
     private string? successMessage;
 
     private const int RefreshIntervalSeconds = 2;
+    private const int NewOrderHighlightSeconds = 5;
 
     private CancellationTokenSource? refreshCancellation;
     private Task? autoRefreshTask;
+
+    // Tracks orders we have already seen so a genuinely new order can be
+    // flashed for five seconds when it reaches the kitchen.
+    private readonly HashSet<int> knownOrderIds = new();
+    private readonly HashSet<int> freshOrderIds = new();
+    private bool hasLoadedOrdersOnce;
+    private readonly CancellationTokenSource highlightCancellation = new();
 
 
     // NEW ORDERS
@@ -395,6 +410,15 @@
         try
         {
             orders = await KitchenService.GetActiveOrdersAsync();
+
+            knownOrderIds.Clear();
+
+            foreach (var order in orders)
+            {
+                knownOrderIds.Add(order.RestaurantOrderId);
+            }
+
+            hasLoadedOrdersOnce = true;
         }
         catch
         {
@@ -465,6 +489,27 @@
             var latestOrders =
                 await KitchenService.GetActiveOrdersAsync();
 
+            if (hasLoadedOrdersOnce)
+            {
+                var newOrderIds = latestOrders
+                    .Where(o =>
+                        o.Status == "Placed" &&
+                        !knownOrderIds.Contains(o.RestaurantOrderId))
+                    .Select(o => o.RestaurantOrderId)
+                    .ToList();
+
+                if (newOrderIds.Count > 0)
+                {
+                    FlashNewOrders(newOrderIds);
+                }
+            }
+
+            foreach (var order in latestOrders)
+            {
+                knownOrderIds.Add(order.RestaurantOrderId);
+            }
+
+            hasLoadedOrdersOnce = true;
             orders = latestOrders;
 
             errorMessage = null;
@@ -478,6 +523,43 @@
         {
             isRefreshing = false;
         }
+    }
+
+    // Adds the highlight class immediately and removes it after five
+    // seconds. Runs on its own task so the refresh loop stays responsive.
+    private void FlashNewOrders(IReadOnlyCollection<int> orderIds)
+    {
+        foreach (var orderId in orderIds)
+        {
+            freshOrderIds.Add(orderId);
+        }
+
+        _ = RemoveOrderHighlightsAsync(orderIds);
+    }
+
+    private async Task RemoveOrderHighlightsAsync(
+        IReadOnlyCollection<int> orderIds)
+    {
+        try
+        {
+            await Task.Delay(
+                TimeSpan.FromSeconds(NewOrderHighlightSeconds),
+                highlightCancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            foreach (var orderId in orderIds)
+            {
+                freshOrderIds.Remove(orderId);
+            }
+
+            StateHasChanged();
+        });
     }
 
 
@@ -519,6 +601,9 @@
     // STOP TIMER WHEN PAGE CLOSES
     public async ValueTask DisposeAsync()
     {
+        await highlightCancellation.CancelAsync();
+        highlightCancellation.Dispose();
+
         if (refreshCancellation is not null)
         {
             await refreshCancellation.CancelAsync();

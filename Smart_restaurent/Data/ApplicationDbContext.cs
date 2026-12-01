@@ -12,6 +12,8 @@ namespace Smart_restaurant.Data
         }
         public DbSet<WaiterCall> WaiterCalls => Set<WaiterCall>();
 
+        public DbSet<CounterSession> CounterSessions => Set<CounterSession>();
+
         public DbSet<Owner> Owners => Set<Owner>();
 
         public DbSet<Counter> Counters => Set<Counter>();
@@ -39,6 +41,32 @@ namespace Smart_restaurant.Data
             modelBuilder.Entity<Counter>()
                 .HasIndex(c => c.CounterName)
                 .IsUnique();
+
+            modelBuilder.Entity<Counter>()
+                .HasOne(c => c.OccupiedByCustomer)
+                .WithMany()
+                .HasForeignKey(c => c.OccupiedByCustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Counter session history
+            modelBuilder.Entity<CounterSession>()
+                .Property(s => s.TotalAmount)
+                .HasPrecision(10, 2);
+
+            modelBuilder.Entity<CounterSession>()
+                .HasIndex(s => new { s.CounterId, s.EndedAtUtc });
+
+            modelBuilder.Entity<CounterSession>()
+                .HasOne(s => s.Counter)
+                .WithMany(c => c.Sessions)
+                .HasForeignKey(s => s.CounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CounterSession>()
+                .HasOne(s => s.Customer)
+                .WithMany()
+                .HasForeignKey(s => s.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Category configuration
             modelBuilder.Entity<Category>()

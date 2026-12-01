@@ -16,6 +16,33 @@ namespace Smart_restaurant.Services
             _contextFactory = contextFactory;
         }
 
+        // Returns the latest active request for an order. The customer page
+        // uses this to restore the 3-minute cooldown after a refresh.
+        public async Task<ActiveWaiterCallInfo?> GetActiveCallAsync(
+            int orderId,
+            int customerId,
+            int counterId)
+        {
+            await using var db =
+                await _contextFactory.CreateDbContextAsync();
+
+            return await db.WaiterCalls
+                .AsNoTracking()
+                .Where(w =>
+                    w.RestaurantOrderId == orderId &&
+                    w.CustomerId == customerId &&
+                    w.CounterId == counterId &&
+                    (w.Status == "Pending" || w.Status == "Accepted"))
+                .OrderByDescending(w => w.CreatedAtUtc)
+                .Select(w => new ActiveWaiterCallInfo
+                {
+                    WaiterCallId = w.WaiterCallId,
+                    Status = w.Status,
+                    CreatedAtUtc = w.CreatedAtUtc
+                })
+                .FirstOrDefaultAsync();
+        }
+
         public async Task<WaiterCallResult> CreateCallAsync(
             int orderId,
             int customerId,
@@ -103,5 +130,14 @@ namespace Smart_restaurant.Services
         public string Status { get; set; } = "";
 
         public bool AlreadyActive { get; set; }
+    }
+
+    public class ActiveWaiterCallInfo
+    {
+        public int WaiterCallId { get; set; }
+
+        public string Status { get; set; } = "";
+
+        public DateTime CreatedAtUtc { get; set; }
     }
 }

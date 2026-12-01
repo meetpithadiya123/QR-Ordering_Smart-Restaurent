@@ -268,13 +268,18 @@
 
 
                 <button type="button"
-                        class="call-waiter-button"
+                        class="call-waiter-button @(IsWaiterCooldownActive ? "call-waiter-waiting" : "")"
                         @onclick="CallWaiter"
-                        disabled="@isCallingWaiter">
+                        disabled="@WaiterCallButtonDisabled">
 
                     @if (isCallingWaiter)
                     {
                         <span>Sending request...</span>
+                    }
+                    else if (IsWaiterCooldownActive)
+                    {
+                        <span class="call-button-icon">✓</span>
+                        <span>WAITER NOTIFIED · @WaiterCooldownText</span>
                     }
                     else
                     {
@@ -283,6 +288,17 @@
                     }
 
                 </button>
+
+                @if (IsWaiterCooldownActive)
+                {
+                    <div class="waiter-call-timer" aria-live="polite">
+                        <span class="waiter-call-timer-icon">⏱</span>
+                        <span>
+                            Your request is active. You can call again in
+                            <strong>@WaiterCooldownText</strong>.
+                        </span>
+                    </div>
+                }
 
 
                 @if (!string.IsNullOrWhiteSpace(waiterCallMessage))
@@ -356,6 +372,12 @@
 
     private string? waiterCallError;
 
+    private DateTime? waiterCooldownUntilUtc;
+
+    private CancellationTokenSource? waiterCooldownCancellation;
+
+    private Task? waiterCooldownTask;
+
 
     // TIMER REMAINING TIME
 
@@ -393,6 +415,34 @@
         );
 
 
+    // THREE MINUTE WAITER CALL COOLDOWN
+
+    private TimeSpan WaiterCooldownRemaining
+    {
+        get
+        {
+            if (waiterCooldownUntilUtc is null)
+                return TimeSpan.Zero;
+
+            var remaining =
+                waiterCooldownUntilUtc.Value - DateTime.UtcNow;
+
+            return remaining > TimeSpan.Zero
+                ? remaining
+                : TimeSpan.Zero;
+        }
+    }
+
+    private bool IsWaiterCooldownActive =>
+        WaiterCooldownRemaining > TimeSpan.Zero;
+
+    private string WaiterCooldownText =>
+        $"{(int)WaiterCooldownRemaining.TotalMinutes:00}:{WaiterCooldownRemaining.Seconds:00}";
+
+    private bool WaiterCallButtonDisabled =>
+        isCallingWaiter || IsWaiterCooldownActive;
+
+
     // LOAD ORDER FROM DATABASE
 
     protected override async Task OnParametersSetAsync()
@@ -403,7 +453,17 @@
 
         order = null;
 
+        isCallingWaiter = false;
+
+        waiterCallMessage = null;
+
+        waiterCallError = null;
+
+        waiterCooldownUntilUtc = null;
+
         timerCancellation?.Cancel();
+
+        waiterCooldownCancellation?.Cancel();
 
         try
         {
@@ -430,6 +490,19 @@
                 pageError =
                     "This order could not be found or verified.";
                 return;
+            }
+
+
+            // Restore an active waiter request and its remaining cooldown
+            // after a browser refresh.
+
+            try
+            {
+                await RestoreWaiterCallAsync();
+            }
+            catch
+            {
+                // The order itself is still valid even if this lookup fails.
             }
 
 
@@ -486,6 +559,82 @@
     }
 
 
+    // RESTORE AN ACTIVE WAITER CALL
+
+    private async Task RestoreWaiterCallAsync()
+    {
+        var activeCall = await WaiterCallService.GetActiveCallAsync(
+            OrderId,
+            CustomerSession.CustomerId,
+            CustomerSession.CounterId
+        );
+
+        if (activeCall == null)
+            return;
+
+        var createdAt = DateTime.SpecifyKind(
+            activeCall.CreatedAtUtc,
+            DateTimeKind.Utc
+        );
+
+        var cooldownUntil = createdAt.AddMinutes(3);
+
+        if (cooldownUntil > DateTime.UtcNow)
+        {
+            waiterCooldownUntilUtc = cooldownUntil;
+            StartWaiterCooldownTimer();
+        }
+
+        waiterCallMessage = activeCall.Status == "Pending"
+            ? "Your request is already with the waiter."
+            : "A waiter has acknowledged your request.";
+    }
+
+
+    // THREE MINUTE COOLDOWN TIMER
+
+    private void StartWaiterCooldownTimer()
+    {
+        if (waiterCooldownUntilUtc is null)
+            return;
+
+        waiterCooldownCancellation?.Cancel();
+        waiterCooldownCancellation?.Dispose();
+
+        waiterCooldownCancellation = new CancellationTokenSource();
+
+        waiterCooldownTask = UpdateWaiterCooldownAsync(
+            waiterCooldownCancellation.Token
+        );
+    }
+
+    private async Task UpdateWaiterCooldownAsync(
+        CancellationToken cancellationToken)
+    {
+        using var timer =
+            new PeriodicTimer(TimeSpan.FromSeconds(1));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(StateHasChanged);
+
+                if (!IsWaiterCooldownActive)
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Component was closed or a new timer replaced this one.
+        }
+        catch (ObjectDisposedException)
+        {
+            // Component disposed while the timer was updating.
+        }
+    }
+
+
     // CALL WAITER
 
     private async Task CallWaiter()
@@ -511,6 +660,10 @@
             waiterCallMessage = result.AlreadyActive
                 ? "Your request is already with the waiter. Table: " + order.CounterName
                 : "Waiter has been notified! Assistance requested at " + order.CounterName;
+
+            // Every call starts a fresh three-minute cooldown.
+            waiterCooldownUntilUtc = DateTime.UtcNow.AddMinutes(3);
+            StartWaiterCooldownTimer();
         }
         catch (InvalidOperationException ex)
         {
@@ -549,6 +702,25 @@
             }
 
             timerCancellation.Dispose();
+        }
+
+        if (waiterCooldownCancellation != null)
+        {
+            await waiterCooldownCancellation.CancelAsync();
+
+            if (waiterCooldownTask != null)
+            {
+                try
+                {
+                    await waiterCooldownTask;
+                }
+                catch (OperationCanceledException)
+                {
+                    // Expected during disposal.
+                }
+            }
+
+            waiterCooldownCancellation.Dispose();
         }
     }
 }

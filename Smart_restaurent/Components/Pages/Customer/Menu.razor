@@ -4,542 +4,875 @@
 @using Smart_restaurant.Models
 @using Smart_restaurant.Services
 
+@implements IDisposable
+
 @inject CustomerSession CustomerSession
 @inject CounterService CounterService
 @inject MenuService MenuService
 @inject OrderService OrderService
 @inject NavigationManager Navigation
 
-<PageTitle>Restaurant Menu | SmartDine</PageTitle>
+<PageTitle>Menu | SmartDine</PageTitle>
 
 <div class="menu-page">
 
+    <!-- TOP BAR -->
+
+    <header class="sd-topbar">
+
+        <div class="sd-topbar-inner">
+
+            <div class="sd-brand">
+
+                <div class="sd-logo">SD</div>
+
+                <div class="sd-brand-text">
+                    <strong>SmartDine</strong>
+                    <span>TABLE ORDERING</span>
+                </div>
+
+            </div>
+
+            <div class="sd-topbar-right">
+
+                @if (!string.IsNullOrWhiteSpace(CustomerSession.CounterName))
+                {
+                    <div class="sd-table-pill">
+
+                        <span class="sd-pulse"></span>
+
+                        <div>
+                            <small>Your table</small>
+                            <strong>@CustomerSession.CounterName</strong>
+                        </div>
+
+                    </div>
+                }
+
+                <button type="button"
+                        class="sd-top-cart-btn"
+                        @onclick="OpenCartDrawer"
+                        aria-label="Open your cart"
+                        aria-controls="sd-cart-panel"
+                        aria-expanded="@showCartDrawer">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M6 2 4 6v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6l-2-4H6Z" />
+                        <path d="M4 6h16" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+
+                    @if (CartCount > 0)
+                    {
+                        <span class="sd-top-cart-badge">@CartCount</span>
+                    }
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
     @if (isLoading)
     {
-        <div class="empty-food">
-            Loading your restaurant menu...
+        <!-- LOADING SKELETON -->
+
+        <div class="sd-skeleton-wrap">
+
+            <p class="sd-sr-only">Loading your restaurant menu...</p>
+
+            <div class="sd-skeleton sd-skeleton-hero"></div>
+
+            <div class="sd-skeleton-row">
+                @for (int i = 0; i < 5; i++)
+                {
+                    <div class="sd-skeleton sd-skeleton-chip"></div>
+                }
+            </div>
+
+            <div class="sd-skeleton-grid">
+                @for (int i = 0; i < 6; i++)
+                {
+                    <div class="sd-skeleton-card">
+                        <div class="sd-skeleton sd-skeleton-image"></div>
+                        <div class="sd-skeleton-body">
+                            <div class="sd-skeleton sd-skeleton-line w-30"></div>
+                            <div class="sd-skeleton sd-skeleton-line w-80"></div>
+                            <div class="sd-skeleton sd-skeleton-line"></div>
+                            <div class="sd-skeleton sd-skeleton-line w-60"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+
         </div>
     }
     else if (!string.IsNullOrEmpty(errorMessage))
     {
-        <div class="empty-food">
-            <h3>Unable to load menu</h3>
+        <!-- ERROR STATE -->
+
+        <div class="sd-state">
+
+            <div class="sd-state-icon sd-state-icon-error">!</div>
+
+            <h2>We couldn't load the menu</h2>
+
             <p>@errorMessage</p>
 
             <button type="button"
-                    class="add-food-btn"
+                    class="sd-primary-btn"
                     @onclick="LoadMenu">
-                Try Again
+                Try again
             </button>
+
         </div>
     }
     else
     {
-        <!-- HEADER -->
+        <main class="sd-main">
 
-        <header class="menu-header">
+            <!-- HERO -->
 
-            <div class="menu-brand">
+            <section class="sd-hero">
 
-                <div class="menu-logo">SD</div>
+                <div class="sd-hero-copy">
 
-                <div>
-                    <h3>SmartDine</h3>
-                    <span>RESTAURANT</span>
-                </div>
-
-            </div>
-
-            <div class="table-badge">
-                <span>●</span>
-                @CustomerSession.CounterName
-            </div>
-
-        </header>
-
-
-        <!-- LIVE CART SUMMARY -->
-
-        @if (cart.Count > 0)
-        {
-            <section class="cart-live-summary">
-
-                <div class="cart-live-header">
-
-                    <div class="cart-live-title">
-
-                        <span class="cart-live-icon">🛒</span>
-
-                        <div>
-                            <h3>Your Selected Items</h3>
-                            <p>@CartCount items added to your cart</p>
-                        </div>
-
-                    </div>
-
-                    <span class="cart-live-count">
-                        @CartCount ITEMS
+                    <span class="sd-eyebrow-badge">
+                        Freshly made · Served with care
                     </span>
 
+                    <h1>
+                        Good food,
+                        <br />
+                        <em>@CustomerSession.Name!</em>
+                    </h1>
+
+                    <p>
+                        Browse today's menu, pick your favourites, and order
+                        right from your table. We'll take care of the rest.
+                    </p>
+
+                    <div class="sd-hero-meta">
+
+                        <div class="sd-hero-meta-item">
+                            <span class="sd-hero-meta-icon">👥</span>
+                            <div>
+                                <strong>@CustomerSession.Guests</strong>
+                                <small>@(CustomerSession.Guests == 1 ? "Guest" : "Guests")</small>
+                            </div>
+                        </div>
+
+                        <span class="sd-hero-meta-divider"></span>
+
+                        <div class="sd-hero-meta-item">
+                            <span class="sd-hero-meta-icon">🍽️</span>
+                            <div>
+                                <strong>@foodItems.Count</strong>
+                                <small>Dishes</small>
+                            </div>
+                        </div>
+
+                        <span class="sd-hero-meta-divider"></span>
+
+                        <div class="sd-hero-meta-item">
+                            <span class="sd-hero-meta-icon">⏱️</span>
+                            <div>
+                                <strong>Fresh</strong>
+                                <small>Made to order</small>
+                            </div>
+                        </div>
+
+                    </div>
+
                 </div>
 
-                <div class="cart-live-items">
+                <div class="sd-ticket">
 
-                    @foreach (var line in cart)
-                    {
-                        <div class="cart-live-item"
-                             @key="line.Item.MenuItemId">
+                    <div class="sd-ticket-head">
+                        <span class="sd-ticket-label">Today's table</span>
+                        <span class="sd-ticket-status">● Open</span>
+                    </div>
 
-                            <div class="cart-live-item-info">
+                    <p class="sd-ticket-quote">
+                        “A perfect meal begins with a happy table.”
+                    </p>
 
-                                <strong>@line.Item.Name</strong>
+                    <div class="sd-ticket-stats">
 
-                                <span>
-                                    ₹@line.Item.Price.ToString("0.00")
-                                    × @line.Quantity
-                                </span>
+                        <div>
+                            <strong>@foodItems.Count</strong>
+                            <span>Dishes</span>
+                        </div>
 
-                            </div>
+                        <div>
+                            <strong>@Math.Max(categories.Count - 1, 0)</strong>
+                            <span>Categories</span>
+                        </div>
 
-                            <strong class="cart-live-line-total">
-                                ₹@((line.Item.Price * line.Quantity).ToString("0.00"))
-                            </strong>
+                        <div>
+                            <strong>@CustomerSession.Guests</strong>
+                            <span>Guests</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- MENU + CART -->
+
+            <div class="sd-layout">
+
+                <section class="sd-menu-section">
+
+                    <div class="sd-section-head">
+
+                        <div>
+                            <span class="sd-section-eyebrow">Explore the menu</span>
+                            <h2>Find your next favourite</h2>
+                            <p class="sd-section-sub">
+                                @foodItems.Count dishes across
+                                @Math.Max(categories.Count - 1, 0) categories.
+                            </p>
+                        </div>
+
+                        <div class="sd-search">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="m20 20-3.5-3.5" />
+                            </svg>
+
+                            <input type="text"
+                                   @bind="searchText"
+                                   @bind:event="oninput"
+                                   placeholder="Search dishes..."
+                                   aria-label="Search the menu" />
+
+                            @if (!string.IsNullOrWhiteSpace(searchText))
+                            {
+                                <button type="button"
+                                        class="sd-search-clear"
+                                        @onclick="ClearSearch"
+                                        aria-label="Clear search">
+                                    ×
+                                </button>
+                            }
 
                         </div>
-                    }
 
-                </div>
-
-                <div class="cart-live-footer">
-
-                    <div>
-                        <span>Cart Subtotal</span>
-                        <strong>₹@CartTotal.ToString("0.00")</strong>
                     </div>
 
-                    <button type="button"
-                            class="cart-live-checkout"
-                            @onclick="ReviewOrder">
-                        Review Cart →
-                    </button>
 
-                </div>
+                    <!-- CATEGORIES -->
 
-            </section>
-        }
+                    <div class="sd-categories" role="group" aria-label="Menu categories">
 
-
-        <!-- WELCOME SECTION -->
-
-        <section class="menu-hero">
-
-            <div>
-
-                <span class="menu-subtitle">
-                    FRESH FOOD · GREAT TASTE
-                </span>
-
-                <h1>
-                    Good food,
-                    <span>@CustomerSession.Name!</span>
-                </h1>
-
-                <p>
-                    Explore our delicious menu and choose
-                    your favourite dishes.
-                </p>
-
-            </div>
-
-            <div class="guest-info">
-
-                <div>
-                    <span>YOUR GUESTS</span>
-                    <strong>@CustomerSession.Guests</strong>
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- MENU AND CART -->
-
-        <div class="menu-content">
-
-            <section class="food-section">
-
-                <div class="food-heading">
-
-                    <div>
-                        <h2>Our Menu</h2>
-                        <p>Choose something delicious today.</p>
-                    </div>
-
-                    <input class="food-search"
-                           @bind="searchText"
-                           @bind:event="oninput"
-                           placeholder="Search food..." />
-
-                </div>
-
-
-                <!-- CATEGORIES -->
-
-                <div class="category-list">
-
-                    @foreach (var category in categories)
-                    {
-                        <button type="button"
-                                class="category-chip @(selectedCategory == category ? "active" : "")"
-                                @onclick="() => SelectCategory(category)">
-
-                            @category
-
-                        </button>
-                    }
-
-                </div>
-
-
-                <!-- FOOD ITEMS -->
-
-                <div class="food-grid">
-
-                    @foreach (var item in FilteredItems)
-                    {
-                        <article class="food-card"
-                                 @key="item.MenuItemId">
-
-                            <div class="food-image @GetTheme(item.Category?.CategoryName)">
-
-                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                                {
-                                    <img src="@item.ImageUrl"
-                                         alt="@item.Name"
-                                         class="food-photo" />
-                                }
-                                else
-                                {
-                                    <span class="food-emoji">
-                                        @GetEmoji(item.Category?.CategoryName)
-                                    </span>
-                                }
-
-                                <span class="food-tag">
-                                    Available
-                                </span>
-
-                            </div>
-
-                            <div class="food-details">
-
-                                <span class="food-category">
-                                    @(item.Category?.CategoryName ?? "Food")
-                                </span>
-
-                                <h3>@item.Name</h3>
-
-                                <p>
-                                    @(string.IsNullOrWhiteSpace(item.Description)
-                                        ? "Freshly prepared for you."
-                                        : item.Description)
-                                </p>
-
-                                <div class="food-bottom">
-
-                                    <strong>
-                                        ₹@item.Price.ToString("0.00")
-                                    </strong>
-
-                                    <button type="button"
-                                            class="add-food-btn"
-                                            @onclick="() => AddToCart(item)">
-                                        Add +
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        </article>
-                    }
-
-                </div>
-
-
-                @if (!FilteredItems.Any())
-                {
-                    <div class="empty-food">
-                        No available food items found.
-                    </div>
-                }
-
-            </section>
-
-
-            <!-- SHOPPING CART -->
-
-            <aside class="cart-panel">
-
-                <div class="cart-heading">
-
-                    <h2>Your Cart</h2>
-
-                    <span>@CartCount items</span>
-
-                </div>
-
-                @if (cart.Count == 0)
-                {
-                    <div class="empty-cart">
-
-                        <div>🛒</div>
-
-                        <h3>Your cart is empty</h3>
-
-                        <p>
-                            Add delicious food from our menu.
-                        </p>
-
-                    </div>
-                }
-                else
-                {
-                    <div class="cart-items">
-
-                        @foreach (var line in cart)
+                        @foreach (var category in categories)
                         {
-                            <div class="cart-item"
-                                 @key="line.Item.MenuItemId">
+                            <button type="button"
+                                    class="sd-category @(selectedCategory == category ? "is-active" : "")"
+                                    aria-pressed="@(selectedCategory == category)"
+                                    @onclick="() => SelectCategory(category)">
 
-                                <div class="cart-item-info">
+                                <span class="sd-category-emoji">
+                                    @GetCategoryEmoji(category)
+                                </span>
 
-                                    <h4>@line.Item.Name</h4>
+                                <span>@category</span>
 
-                                    <span>
-                                        ₹@line.Item.Price.ToString("0.00")
-                                    </span>
+                                <span class="sd-category-count">
+                                    @GetCategoryCount(category)
+                                </span>
 
-                                </div>
-
-                                <div class="quantity-control">
-
-                                    <button type="button"
-                                            @onclick="() => ChangeQuantity(line.Item, -1)">
-                                        −
-                                    </button>
-
-                                    <span>@line.Quantity</span>
-
-                                    <button type="button"
-                                            @onclick="() => ChangeQuantity(line.Item, 1)"
-                                            disabled="@(line.Quantity >= 99)">
-                                        +
-                                    </button>
-
-                                </div>
-
-                            </div>
+                            </button>
                         }
 
                     </div>
 
-                    <div class="cart-total">
 
-                        <span>Subtotal</span>
+                    <!-- RESULTS META -->
 
-                        <strong>
-                            ₹@CartTotal.ToString("0.00")
-                        </strong>
+                    <div class="sd-result-meta">
+
+                        <span>
+                            <strong>@FilteredItems.Count()</strong>
+                            @(FilteredItems.Count() == 1 ? "dish" : "dishes") to explore
+                        </span>
+
+                        @if (selectedCategory != "All" || !string.IsNullOrWhiteSpace(searchText))
+                        {
+                            <button type="button"
+                                    class="sd-link-btn"
+                                    @onclick="ClearFilters">
+                                Reset filters
+                            </button>
+                        }
 
                     </div>
 
-                    <button type="button"
-                            class="checkout-btn"
-                            @onclick="ReviewOrder">
-                        Review Order →
-                    </button>
-                }
 
-                <p class="cart-note">
-                    Taxes and other charges will be calculated
-                    during checkout.
-                </p>
+                    <!-- FOOD ITEMS -->
 
-            </aside>
+                    <div class="sd-grid">
+
+                        @foreach (var item in FilteredItems)
+                        {
+                            <article class="sd-food-card"
+                                     @key="item.MenuItemId">
+
+                                <div class="sd-food-media @GetTheme(item.Category?.CategoryName)">
+
+                                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                    {
+                                        <img class="sd-food-photo"
+                                             src="@item.ImageUrl"
+                                             alt="@item.Name"
+                                             loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="sd-food-emoji">
+                                            @GetCategoryEmoji(item.Category?.CategoryName)
+                                        </span>
+                                    }
+
+                                    <span class="sd-availability">Available</span>
+
+                                </div>
+
+                                <div class="sd-food-body">
+
+                                    <span class="sd-food-category">
+                                        @(item.Category?.CategoryName ?? "House special")
+                                    </span>
+
+                                    <h3>@item.Name</h3>
+
+                                    <p class="sd-food-desc">
+                                        @(string.IsNullOrWhiteSpace(item.Description)
+                                            ? "Freshly prepared in our kitchen."
+                                            : item.Description)
+                                    </p>
+
+                                    <div class="sd-food-footer">
+
+                                        <div class="sd-price">
+                                            <small>Price</small>
+                                            <strong>₹@FormatPrice(item.Price)</strong>
+                                        </div>
+
+                                        @if (GetQuantity(item) == 0)
+                                        {
+                                            <button type="button"
+                                                    class="sd-add-btn"
+                                                    @onclick="() => AddToCart(item)">
+
+                                                <svg viewBox="0 0 24 24"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="2"
+                                                     stroke-linecap="round"
+                                                     aria-hidden="true">
+                                                    <path d="M12 5v14M5 12h14" />
+                                                </svg>
+
+                                                Add
+
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <div class="sd-stepper">
+
+                                                <button type="button"
+                                                        @onclick="() => ChangeQuantity(item, -1)"
+                                                        aria-label="Remove one @item.Name">
+                                                    −
+                                                </button>
+
+                                                <span>@GetQuantity(item)</span>
+
+                                                <button type="button"
+                                                        @onclick="() => ChangeQuantity(item, 1)"
+                                                        disabled="@(GetQuantity(item) >= 99)"
+                                                        aria-label="Add one @item.Name">
+                                                    +
+                                                </button>
+
+                                            </div>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </article>
+                        }
+
+                    </div>
+
+
+                    @if (!FilteredItems.Any())
+                    {
+                        <div class="sd-empty">
+
+                            <div class="sd-empty-icon">🍽️</div>
+
+                            <h3>No dishes found</h3>
+
+                            <p>Try a different search or browse another category.</p>
+
+                            <button type="button"
+                                    class="sd-ghost-btn"
+                                    @onclick="ClearFilters">
+                                Show all dishes
+                            </button>
+
+                        </div>
+                    }
+
+                </section>
+
+                <!-- CART -->
+
+                <aside id="sd-cart-panel"
+                       class="sd-cart @(showCartDrawer ? "is-open" : "")"
+                       aria-label="Your cart">
+
+                    <div class="sd-cart-head">
+
+                        <div>
+                            <span class="sd-cart-eyebrow">Your order</span>
+                            <h2>
+                                Cart
+                                <span class="sd-cart-count-pill">@CartCount</span>
+                            </h2>
+                        </div>
+
+                        <button type="button"
+                                class="sd-cart-close"
+                                @onclick="CloseCartDrawer"
+                                aria-label="Close cart">
+                            ×
+                        </button>
+
+                    </div>
+
+                    @if (cart.Count == 0)
+                    {
+                        <div class="sd-cart-empty">
+
+                            <div class="sd-cart-empty-icon">🛒</div>
+
+                            <h3>Your cart is empty</h3>
+
+                            <p>
+                                Add a few delicious dishes and
+                                they'll appear right here.
+                            </p>
+
+                            <button type="button"
+                                    class="sd-cart-browse"
+                                    @onclick="CloseCartDrawer">
+                                Browse the menu
+                            </button>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="sd-cart-items">
+
+                            @foreach (var line in cart)
+                            {
+                                <div class="sd-cart-item"
+                                     @key="line.Item.MenuItemId">
+
+                                    <div class="sd-cart-thumb @GetTheme(line.Item.Category?.CategoryName)">
+
+                                        @if (!string.IsNullOrWhiteSpace(line.Item.ImageUrl))
+                                        {
+                                            <img src="@line.Item.ImageUrl"
+                                                 alt="@line.Item.Name" />
+                                        }
+                                        else
+                                        {
+                                            <span>
+                                                @GetCategoryEmoji(line.Item.Category?.CategoryName)
+                                            </span>
+                                        }
+
+                                    </div>
+
+                                    <div class="sd-cart-info">
+
+                                        <h4>@line.Item.Name</h4>
+
+                                        <span>
+                                            ₹@FormatPrice(line.Item.Price) each
+                                        </span>
+
+                                        <div class="sd-cart-line">
+
+                                            <div class="sd-qty">
+
+                                                <button type="button"
+                                                        @onclick="() => ChangeQuantity(line.Item, -1)"
+                                                        aria-label="Remove one @line.Item.Name">
+                                                    −
+                                                </button>
+
+                                                <span>@line.Quantity</span>
+
+                                                <button type="button"
+                                                        @onclick="() => ChangeQuantity(line.Item, 1)"
+                                                        disabled="@(line.Quantity >= 99)"
+                                                        aria-label="Add one @line.Item.Name">
+                                                    +
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="sd-cart-item-right">
+
+                                        <button type="button"
+                                                class="sd-cart-remove"
+                                                @onclick="() => RemoveFromCart(line.Item)"
+                                                aria-label="Remove @line.Item.Name from cart">
+
+                                            <svg viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.7"
+                                                 stroke-linecap="round"
+                                                 stroke-linejoin="round"
+                                                 aria-hidden="true">
+                                                <path d="M3 6h18" />
+                                                <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                                <path d="M10 11v6M14 11v6" />
+                                            </svg>
+
+                                        </button>
+
+                                        <span class="sd-line-total">
+                                            ₹@FormatPrice(line.Item.Price * line.Quantity)
+                                        </span>
+
+                                    </div>
+
+                                </div>
+                            }
+
+                        </div>
+
+                        <div class="sd-cart-summary">
+
+                            <div class="sd-cart-summary-row">
+                                <span>Subtotal</span>
+                                <span>₹@FormatPrice(CartTotal)</span>
+                            </div>
+
+                            <div class="sd-cart-summary-row">
+                                <span>Taxes</span>
+                                <span>Calculated at checkout</span>
+                            </div>
+
+                            <div class="sd-cart-summary-row is-total">
+                                <span>Total</span>
+                                <strong>₹@FormatPrice(CartTotal)</strong>
+                            </div>
+
+                        </div>
+
+                        <button type="button"
+                                class="sd-checkout-btn"
+                                @onclick="ReviewOrder">
+
+                            Review order
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M5 12h14" />
+                                <path d="m13 6 6 6-6 6" />
+                            </svg>
+
+                        </button>
+
+                        <p class="sd-cart-note">
+                            Final prices are verified with the restaurant
+                            when you place your order.
+                        </p>
+                    }
+
+                </aside>
+
+            </div>
+
+        </main>
+    }
+
+    @if (!isLoading && string.IsNullOrEmpty(errorMessage) && cart.Count > 0)
+    {
+        <!-- MOBILE CART BAR -->
+
+        <div class="sd-mobile-cart-bar">
+
+            <button type="button"
+                    class="sd-mobile-cart-btn"
+                    @onclick="OpenCartDrawer"
+                    aria-label="Open your cart"
+                    aria-controls="sd-cart-panel"
+                    aria-expanded="@showCartDrawer">
+
+                <span class="sd-mobile-cart-count">@CartCount</span>
+
+                <span>View your cart</span>
+
+                <strong>₹@FormatPrice(CartTotal)</strong>
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                </svg>
+
+            </button>
 
         </div>
+    }
 
+    <!-- CART DRAWER BACKDROP -->
 
-        <!-- ORDER REVIEW POPUP -->
+    <div class="sd-cart-overlay @(showCartDrawer ? "is-open" : "")"
+         @onclick="CloseCartDrawer"></div>
 
-        @if (showReview)
-        {
-            <div class="review-overlay">
+    @if (showReview)
+    {
+        <!-- ORDER REVIEW -->
 
-                <div class="review-popup">
+        <div class="sd-modal-overlay" @onclick="CloseReview">
 
-                    <div class="review-icon">🛍️</div>
+            <div class="sd-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="review-title"
+                 @onclick:stopPropagation="true">
 
-                    <h2>Order Summary</h2>
+                <button type="button"
+                        class="sd-modal-close"
+                        @onclick="CloseReview"
+                        disabled="@isPlacingOrder"
+                        aria-label="Close order review">
+                    ×
+                </button>
 
-                    <p>Check your selected food items.</p>
+                <div class="sd-modal-icon">🧾</div>
+
+                <h2 id="review-title">Review your order</h2>
+
+                <p class="sd-modal-sub">
+                    One last look before we send it to the kitchen.
+                </p>
+
+                <div class="sd-review-list">
 
                     @foreach (var line in cart)
                     {
-                        <div class="review-line">
+                        <div class="sd-review-line">
 
-                            <span>
-                                @line.Item.Name × @line.Quantity
+                            <span class="sd-review-line-name">
+                                <span class="sd-review-qty">@line.Quantity×</span>
+                                @line.Item.Name
                             </span>
 
                             <strong>
-                                ₹@((line.Item.Price * line.Quantity).ToString("0.00"))
+                                ₹@FormatPrice(line.Item.Price * line.Quantity)
                             </strong>
 
                         </div>
                     }
 
-                    <div class="review-total">
+                </div>
 
-                        <span>Subtotal</span>
+                <div class="sd-review-total">
+                    <span>Subtotal</span>
+                    <strong>₹@FormatPrice(CartTotal)</strong>
+                </div>
 
-                        <strong>
-                            ₹@CartTotal.ToString("0.00")
-                        </strong>
+                @if (!string.IsNullOrEmpty(orderError))
+                {
+                    <div class="sd-inline-error">@orderError</div>
+                }
 
-                    </div>
+                <div class="sd-info-note">
 
-                    @if (!string.IsNullOrEmpty(orderError))
-                    {
-                        <div class="review-message">
-                            @orderError
-                        </div>
-                    }
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 11v5" />
+                        <path d="M12 8h.01" />
+                    </svg>
 
-                    <div class="review-message">
-                        Tax is currently set to ₹0.
-                        Your order total is calculated using
-                        the latest database prices.
-                    </div>
-
-                    <!-- ACTION BUTTONS -->
-
-                    <div class="review-action-buttons">
-
-                        <button type="button"
-                                class="review-confirm-btn"
-                                @onclick="PlaceOrder"
-                                disabled="@isPlacingOrder">
-
-                            @if (isPlacingOrder)
-                            {
-                                <span>Placing Order...</span>
-                            }
-                            else
-                            {
-                                <span>✓ Confirm & Place Order</span>
-                            }
-
-                        </button>
-
-                        <button type="button"
-                                class="review-back-btn"
-                                @onclick="CloseReview"
-                                disabled="@isPlacingOrder">
-
-                            ← Back to Menu
-
-                        </button>
-
-                    </div>
+                    <span>
+                        Taxes are currently ₹0. Your total uses the latest
+                        prices from the restaurant database.
+                    </span>
 
                 </div>
 
-            </div>
-        }
-
-
-        <!-- =====================================
-             ORDER CONFIRMATION POPUP
-        ====================================== -->
-
-        @if (showOrderConfirmation && orderReceipt != null)
-        {
-            <div class="review-overlay">
-
-                <div class="review-popup">
-
-                    <div class="popup-success-icon">
-                        ✓
-                    </div>
-
-                    <h2>Order Placed Successfully!</h2>
-
-                    <p>
-                        Your order has been saved successfully.
-                    </p>
-
-
-                    <div class="review-line">
-
-                        <span>Order Number</span>
-
-                        <strong>
-                            @orderReceipt.OrderNumber
-                        </strong>
-
-                    </div>
-
-
-                    <div class="review-line">
-
-                        <span>Restaurant Table</span>
-
-                        <strong>
-                            @orderReceipt.CounterName
-                        </strong>
-
-                    </div>
-
-
-                    <div class="review-total">
-
-                        <span>Order Total</span>
-
-                        <strong>
-                            ₹@orderReceipt.TotalAmount.ToString("0.00")
-                        </strong>
-
-                    </div>
-
-
-                    <div class="review-message">
-                        Order status: Placed.
-
-                        Your order has been saved in the restaurant
-                        database.
-                    </div>
-
+                <div class="sd-review-actions">
 
                     <button type="button"
-                            class="checkout-btn"
-                            @onclick="ContinueToOrderStatus">
+                            class="sd-primary-btn"
+                            @onclick="PlaceOrder"
+                            disabled="@isPlacingOrder">
 
-                        Continue →
+                        @if (isPlacingOrder)
+                        {
+                            <span class="sd-btn-spinner"></span>
+                            <span>Placing order...</span>
+                        }
+                        else
+                        {
+                            <span>Confirm &amp; place order</span>
 
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="m5 13 4 4L19 7" />
+                            </svg>
+                        }
+
+                    </button>
+
+                    <button type="button"
+                            class="sd-secondary-btn"
+                            @onclick="CloseReview"
+                            disabled="@isPlacingOrder">
+                        Back to menu
                     </button>
 
                 </div>
 
             </div>
-        }
 
+        </div>
+    }
+
+    @if (showOrderConfirmation && orderReceipt != null)
+    {
+        <!-- ORDER CONFIRMATION -->
+
+        <div class="sd-modal-overlay">
+
+            <div class="sd-modal sd-confirm-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="confirm-title">
+
+                <div class="sd-success-ring">✓</div>
+
+                <h2 id="confirm-title">Order placed!</h2>
+
+                <p class="sd-modal-sub">
+                    Your order is with the kitchen.
+                    We'll have it out shortly.
+                </p>
+
+                <div class="sd-receipt">
+
+                    <div class="sd-receipt-row">
+                        <span>Order number</span>
+                        <strong>@orderReceipt.OrderNumber</strong>
+                    </div>
+
+                    <div class="sd-receipt-row">
+                        <span>Table</span>
+                        <strong>@orderReceipt.CounterName</strong>
+                    </div>
+
+                    <div class="sd-receipt-row">
+                        <span>Order total</span>
+                        <strong>₹@FormatPrice(orderReceipt.TotalAmount)</strong>
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="sd-primary-btn sd-full-btn"
+                        @onclick="ContinueToOrderStatus">
+
+                    Track your order
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m13 6 6 6-6 6" />
+                    </svg>
+
+                </button>
+
+            </div>
+
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(toastMessage))
+    {
+        <div class="sd-toast" role="status" aria-live="polite">
+
+            <span class="sd-toast-check">✓</span>
+
+            <span>@toastMessage</span>
+
+        </div>
     }
 
 </div>
-
 
 @code {
 
@@ -581,6 +914,8 @@
 
     private bool showReview = false;
 
+    private bool showCartDrawer = false;
+
 
     // =========================================
     // ORDER STATE
@@ -593,6 +928,15 @@
     private bool showOrderConfirmation = false;
 
     private RestaurantOrderReceipt? orderReceipt;
+
+
+    // =========================================
+    // TOAST STATE
+    // =========================================
+
+    private string? toastMessage;
+
+    private CancellationTokenSource? toastCts;
 
 
     // =========================================
@@ -613,7 +957,11 @@
 
         showReview = false;
 
+        showCartDrawer = false;
+
         orderError = null;
+
+        toastMessage = null;
 
         try
         {
@@ -672,7 +1020,6 @@
             searchText = "";
 
             cart.Clear();
-
         }
         catch (Exception)
         {
@@ -719,13 +1066,62 @@
         cart.Sum(line => line.Item.Price * line.Quantity);
 
 
+    private int GetQuantity(MenuItem item) =>
+        cart.FirstOrDefault(
+            line => line.Item.MenuItemId == item.MenuItemId
+        )?.Quantity ?? 0;
+
+
     // =========================================
-    // CATEGORY FILTER
+    // FILTER ACTIONS
     // =========================================
 
     private void SelectCategory(string category)
     {
         selectedCategory = category;
+    }
+
+
+    private void ClearSearch()
+    {
+        searchText = "";
+    }
+
+
+    private void ClearFilters()
+    {
+        selectedCategory = "All";
+
+        searchText = "";
+    }
+
+
+    private int GetCategoryCount(string category)
+    {
+        if (category == "All")
+        {
+            return foodItems.Count;
+        }
+
+        return foodItems.Count(
+            item => item.Category?.CategoryName == category
+        );
+    }
+
+
+    // =========================================
+    // CART DRAWER
+    // =========================================
+
+    private void OpenCartDrawer()
+    {
+        showCartDrawer = true;
+    }
+
+
+    private void CloseCartDrawer()
+    {
+        showCartDrawer = false;
     }
 
 
@@ -757,6 +1153,8 @@
                 Quantity = 1
             });
         }
+
+        ShowToast($"{item.Name} added to your cart");
     }
 
 
@@ -788,6 +1186,65 @@
 
 
     // =========================================
+    // REMOVE FROM CART
+    // =========================================
+
+    private void RemoveFromCart(MenuItem item)
+    {
+        var existing = cart.FirstOrDefault(
+            line => line.Item.MenuItemId == item.MenuItemId
+        );
+
+        if (existing != null)
+        {
+            cart.Remove(existing);
+        }
+    }
+
+
+    // =========================================
+    // TOAST
+    // =========================================
+
+    private void ShowToast(string message)
+    {
+        toastMessage = message;
+
+        toastCts?.Cancel();
+        toastCts?.Dispose();
+
+        toastCts = new CancellationTokenSource();
+
+        _ = HideToastAsync(toastCts.Token);
+    }
+
+
+    private async Task HideToastAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(2200, token);
+
+            await InvokeAsync(() =>
+            {
+                if (token.IsCancellationRequested)
+                    return;
+
+                toastMessage = null;
+
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+
+    // =========================================
     // REVIEW ORDER
     // =========================================
 
@@ -795,6 +1252,8 @@
     {
         if (cart.Count == 0 || isPlacingOrder)
             return;
+
+        showCartDrawer = false;
 
         orderError = null;
 
@@ -870,7 +1329,6 @@
             orderReceipt = receipt;
 
             showOrderConfirmation = true;
-
         }
         catch (InvalidOperationException ex)
         {
@@ -908,20 +1366,47 @@
 
 
     // =========================================
+    // PRICE FORMATTING
+    // =========================================
+
+    private static string FormatPrice(decimal price) =>
+        price % 1 == 0
+            ? price.ToString("0")
+            : price.ToString("0.00");
+
+
+    // =========================================
     // CATEGORY THEME
     // =========================================
 
     private string GetTheme(string? category)
     {
-        return category?.ToLowerInvariant() switch
-        {
-            "pizza" => "pizza-theme",
-            "burgers" => "burger-theme",
-            "sides" => "fries-theme",
-            "drinks" => "drink-theme",
-            "desserts" => "dessert-theme",
-            _ => "pizza-theme"
-        };
+        var name = category?.ToLowerInvariant() ?? "";
+
+        if (name.Contains("pizza"))
+            return "theme-pizza";
+
+        if (name.Contains("burger") || name.Contains("sandwich"))
+            return "theme-burger";
+
+        if (name.Contains("side") ||
+            name.Contains("fries") ||
+            name.Contains("starter"))
+            return "theme-sides";
+
+        if (name.Contains("drink") ||
+            name.Contains("beverage") ||
+            name.Contains("juice") ||
+            name.Contains("coffee"))
+            return "theme-drinks";
+
+        if (name.Contains("dessert") ||
+            name.Contains("sweet") ||
+            name.Contains("cake") ||
+            name.Contains("ice"))
+            return "theme-desserts";
+
+        return "theme-default";
     }
 
 
@@ -929,17 +1414,68 @@
     // CATEGORY EMOJI
     // =========================================
 
-    private string GetEmoji(string? category)
+    private string GetCategoryEmoji(string? category)
     {
-        return category?.ToLowerInvariant() switch
-        {
-            "pizza" => "🍕",
-            "burgers" => "🍔",
-            "sides" => "🍟",
-            "drinks" => "🥤",
-            "desserts" => "🍫",
-            _ => "🍽️"
-        };
+        var name = category?.ToLowerInvariant() ?? "";
+
+        if (name == "all")
+            return "🍴";
+
+        if (name.Contains("pizza"))
+            return "🍕";
+
+        if (name.Contains("burger"))
+            return "🍔";
+
+        if (name.Contains("sandwich"))
+            return "🥪";
+
+        if (name.Contains("side") || name.Contains("fries"))
+            return "🍟";
+
+        if (name.Contains("drink") ||
+            name.Contains("beverage") ||
+            name.Contains("juice") ||
+            name.Contains("coffee"))
+            return "🥤";
+
+        if (name.Contains("dessert") ||
+            name.Contains("sweet") ||
+            name.Contains("cake") ||
+            name.Contains("ice"))
+            return "🍰";
+
+        if (name.Contains("salad"))
+            return "🥗";
+
+        if (name.Contains("soup"))
+            return "🍲";
+
+        if (name.Contains("bread"))
+            return "🥖";
+
+        if (name.Contains("rice") || name.Contains("biryani"))
+            return "🍛";
+
+        if (name.Contains("chicken"))
+            return "🍗";
+
+        if (name.Contains("fish") || name.Contains("seafood"))
+            return "🐟";
+
+        return "🍽️";
+    }
+
+
+    // =========================================
+    // COMPONENT LIFECYCLE
+    // =========================================
+
+    public void Dispose()
+    {
+        toastCts?.Cancel();
+
+        toastCts?.Dispose();
     }
 
 

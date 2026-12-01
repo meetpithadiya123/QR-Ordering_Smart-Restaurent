@@ -88,8 +88,7 @@
                             <div>
                                 <span>Ordered at</span>
                                 <strong>
-                                    @order.OrderedAtUtc.ToLocalTime()
-                                        .ToString("dd MMM, hh:mm tt")
+                                    @(order.OrderedAtUtc.ToLocalTime().ToString("dd MMM, hh:mm tt"))
                                 </strong>
                             </div>
                         </div>
@@ -126,7 +125,7 @@
 
         <!-- CUSTOMER CALLS -->
 
-        <section class="waiter-section">
+        <section class="waiter-section @(freshCallIds.Count > 0 ? "calls-section-alert" : "")">
 
             <div class="section-heading">
                 <div>
@@ -138,6 +137,13 @@
                     @dashboard.CustomerCalls.Count
                 </span>
             </div>
+
+            @if (freshCallIds.Count > 0)
+            {
+                <div class="new-call-banner">
+                    🔔 New customer call just arrived
+                </div>
+            }
 
             @if (dashboard.CustomerCalls.Count == 0)
             {
@@ -151,7 +157,8 @@
             {
                 @foreach (var call in dashboard.CustomerCalls)
                 {
-                    <article class="waiter-card call-card">
+                    <article class="waiter-card call-card @(freshCallIds.Contains(call.WaiterCallId) ? "call-card-new" : "")"
+                             @key="call.WaiterCallId">
 
                         <div class="card-top">
                             <div>
@@ -178,8 +185,7 @@
                             <div>
                                 <span>Requested at</span>
                                 <strong>
-                                    @call.CreatedAtUtc.ToLocalTime()
-                                        .ToString("dd MMM, hh:mm tt")
+                                    @(call.CreatedAtUtc.ToLocalTime().ToString("dd MMM, hh:mm tt"))
                                 </strong>
                             </div>
                         </div>
@@ -219,6 +225,14 @@
     private bool isRefreshing;
     private string message = "";
 
+    private const int NewCallHighlightSeconds = 3;
+
+    // Tracks calls already seen so only genuinely new requests flash.
+    private readonly HashSet<int> knownCallIds = new();
+    private readonly HashSet<int> freshCallIds = new();
+    private bool hasLoadedCallsOnce;
+    private readonly CancellationTokenSource highlightCts = new();
+
     private readonly CancellationTokenSource refreshCts = new();
 
     private Task pollingTask = Task.CompletedTask;
@@ -239,7 +253,30 @@
 
         try
         {
-            dashboard = await WaiterService.GetDashboardAsync();
+            var latestDashboard = await WaiterService.GetDashboardAsync();
+
+            if (hasLoadedCallsOnce)
+            {
+                var newCallIds = latestDashboard.CustomerCalls
+                    .Where(c =>
+                        c.Status == "Pending" &&
+                        !knownCallIds.Contains(c.WaiterCallId))
+                    .Select(c => c.WaiterCallId)
+                    .ToList();
+
+                if (newCallIds.Count > 0)
+                {
+                    FlashNewCalls(newCallIds);
+                }
+            }
+
+            foreach (var call in latestDashboard.CustomerCalls)
+            {
+                knownCallIds.Add(call.WaiterCallId);
+            }
+
+            hasLoadedCallsOnce = true;
+            dashboard = latestDashboard;
             message = "";
         }
         catch
@@ -250,6 +287,43 @@
         {
             isRefreshing = false;
         }
+    }
+
+    // Flashes the new call card and the Customer Calls section for three
+    // seconds, then quietly removes the highlight classes.
+    private void FlashNewCalls(IReadOnlyCollection<int> callIds)
+    {
+        foreach (var callId in callIds)
+        {
+            freshCallIds.Add(callId);
+        }
+
+        _ = RemoveCallHighlightsAsync(callIds);
+    }
+
+    private async Task RemoveCallHighlightsAsync(
+        IReadOnlyCollection<int> callIds)
+    {
+        try
+        {
+            await Task.Delay(
+                TimeSpan.FromSeconds(NewCallHighlightSeconds),
+                highlightCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            foreach (var callId in callIds)
+            {
+                freshCallIds.Remove(callId);
+            }
+
+            StateHasChanged();
+        });
     }
 
     private async Task StartAutomaticRefreshAsync()
@@ -312,6 +386,9 @@
 
     public async ValueTask DisposeAsync()
     {
+        highlightCts.Cancel();
+        highlightCts.Dispose();
+
         refreshCts.Cancel();
 
         try

@@ -65,6 +65,15 @@ namespace Smart_restaurent.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsOccupied")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("OccupiedByCustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OccupiedSinceUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("QrToken")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -75,10 +84,48 @@ namespace Smart_restaurent.Migrations
                     b.HasIndex("CounterName")
                         .IsUnique();
 
+                    b.HasIndex("OccupiedByCustomerId");
+
                     b.HasIndex("QrToken")
                         .IsUnique();
 
                     b.ToTable("Counters");
+                });
+
+            modelBuilder.Entity("Smart_restaurant.Models.CounterSession", b =>
+                {
+                    b.Property<int>("CounterSessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CounterSessionId"));
+
+                    b.Property<int>("CounterId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EndedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("CounterSessionId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("CounterId", "EndedAtUtc");
+
+                    b.ToTable("CounterSessions");
                 });
 
             modelBuilder.Entity("Smart_restaurant.Models.Customer", b =>
@@ -188,6 +235,48 @@ namespace Smart_restaurent.Migrations
                     b.ToTable("OrderItems");
                 });
 
+            modelBuilder.Entity("Smart_restaurant.Models.Owner", b =>
+                {
+                    b.Property<int>("OwnerId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OwnerId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("OwnerId");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
+
+                    b.ToTable("Owners");
+                });
+
             modelBuilder.Entity("Smart_restaurant.Models.RestaurantOrder", b =>
                 {
                     b.Property<int>("RestaurantOrderId")
@@ -275,6 +364,34 @@ namespace Smart_restaurent.Migrations
                     b.ToTable("WaiterCalls");
                 });
 
+            modelBuilder.Entity("Smart_restaurant.Models.Counter", b =>
+                {
+                    b.HasOne("Smart_restaurant.Models.Customer", "OccupiedByCustomer")
+                        .WithMany()
+                        .HasForeignKey("OccupiedByCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("OccupiedByCustomer");
+                });
+
+            modelBuilder.Entity("Smart_restaurant.Models.CounterSession", b =>
+                {
+                    b.HasOne("Smart_restaurant.Models.Counter", "Counter")
+                        .WithMany("Sessions")
+                        .HasForeignKey("CounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smart_restaurant.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Counter");
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("Smart_restaurant.Models.MenuItem", b =>
                 {
                     b.HasOne("Smart_restaurant.Models.Category", "Category")
@@ -358,6 +475,8 @@ namespace Smart_restaurent.Migrations
             modelBuilder.Entity("Smart_restaurant.Models.Counter", b =>
                 {
                     b.Navigation("Orders");
+
+                    b.Navigation("Sessions");
                 });
 
             modelBuilder.Entity("Smart_restaurant.Models.Customer", b =>

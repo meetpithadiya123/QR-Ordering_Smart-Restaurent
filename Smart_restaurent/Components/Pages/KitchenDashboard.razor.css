@@ -518,3 +518,81 @@
         justify-self: end;
     }
 }
+
+/* =========================================
+   FRESH ORDER HIGHLIGHT (5 seconds)
+========================================= */
+
+.kitchen-order-card.fresh-order {
+    position: relative;
+    border-color: #f0a63a;
+    animation: freshOrderFlash 1s ease-in-out 5;
+}
+
+.fresh-order-banner {
+    margin: -4px -4px 12px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: #f59e0b;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    text-align: center;
+    animation: freshBannerPulse 1s ease-in-out 5;
+}
+
+.kitchen-order-card.fresh-order::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid rgba(240, 166, 58, .65);
+    border-radius: 14px;
+    pointer-events: none;
+    animation: freshOrderRing 1s ease-out 5;
+}
+
+@keyframes freshOrderFlash {
+    0%, 100% {
+        background: #ffffff;
+        box-shadow: 0 3px 8px rgba(20, 30, 50, .035);
+        transform: translateY(0);
+    }
+
+    50% {
+        background: #fff8eb;
+        box-shadow: 0 0 0 5px rgba(245, 158, 11, .22), 0 12px 30px rgba(245, 158, 11, .22);
+        transform: translateY(-2px);
+    }
+}
+
+@keyframes freshOrderRing {
+    0% {
+        opacity: .9;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.02);
+    }
+}
+
+@keyframes freshBannerPulse {
+    50% {
+        background: #d97706;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kitchen-order-card.fresh-order,
+    .kitchen-order-card.fresh-order::after,
+    .fresh-order-banner {
+        animation: none;
+    }
+
+    .kitchen-order-card.fresh-order {
+        background: #fff8eb;
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, .22);
+    }
+}
