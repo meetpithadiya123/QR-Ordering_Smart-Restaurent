@@ -1540,29 +1540,47 @@
     margin-bottom: 16px;
 }
 
+.od-customers-table thead th {
+    padding: 10px 14px;
+}
+
+.od-customers-table tbody td {
+    padding: 8px 14px;
+    font-size: 12px;
+}
+
 .od-customer-cell {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
 .od-customer-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
     background: #fff3eb;
     color: #df762f;
     font-weight: 800;
-    font-size: 13px;
+    font-size: 11px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
 }
 
-.od-customer-sub {
-    font-size: 11px;
-    color: #94a3b8;
-    margin-top: 2px;
+.od-customer-name {
+    font-weight: 700;
+    color: #172033;
+}
+
+.od-customer-guests {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .od-customer-no-order {

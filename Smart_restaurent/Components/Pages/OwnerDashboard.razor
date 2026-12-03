@@ -858,7 +858,7 @@
                     <p>Showing @CustomerRangeStart–@CustomerRangeEnd of @FilteredCustomersCount registered customers (10 per page).</p>
                 </div>
 
-                <input class="od-search-input"
+                <input class="od-search"
                        value="@customerSearch"
                        @oninput="OnCustomerSearchInput"
                        placeholder="Search name or mobile..." />
@@ -871,7 +871,7 @@
             else
             {
                 <div class="od-table-wrap">
-                    <table class="od-table">
+                    <table class="od-table od-customers-table">
                         <thead>
                             <tr>
                                 <th>Customer</th>
@@ -888,10 +888,8 @@
                                     <td>
                                         <div class="od-customer-cell">
                                             <span class="od-customer-avatar">@GetInitial(c.Name)</span>
-                                            <div>
-                                                <strong>@(string.IsNullOrWhiteSpace(c.Name) ? "Guest" : c.Name)</strong>
-                                                <div class="od-customer-sub">@c.Guests @(c.Guests == 1 ? "Guest" : "Guests")</div>
-                                            </div>
+                                            <span class="od-customer-name">@(string.IsNullOrWhiteSpace(c.Name) ? "Guest" : c.Name)</span>
+                                            <span class="od-customer-guests">@c.Guests @(c.Guests == 1 ? "Guest" : "Guests")</span>
                                         </div>
                                     </td>
                                     <td>@c.Mobile</td>
