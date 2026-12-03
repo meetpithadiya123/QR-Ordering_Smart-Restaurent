@@ -822,7 +822,7 @@
                 <div>
                     <span class="od-module-tag">CUSTOMER INSIGHTS</span>
                     <h2>Customers</h2>
-                    <p>View registered customers and their recent ordering activity.</p>
+                    <p>View all registered customers, contact details, and ordering history.</p>
                 </div>
             </div>
 
@@ -838,8 +838,8 @@
                 <div class="od-module-stat">
                     <span class="od-stat-icon">🧾</span>
                     <div>
-                        <span>Customers in Recent Orders</span>
-                        <strong>@recentCustomers.Count</strong>
+                        <span>Customers with Orders</span>
+                        <strong>@dashboard.Customers.Count(c => c.TotalOrders > 0)</strong>
                     </div>
                 </div>
 
@@ -852,14 +852,21 @@
                 </div>
             </div>
 
-            <div class="od-module-section">
-                <h3>Recent Customer Activity</h3>
-                <p>Built from the latest eight orders.</p>
+            <div class="od-customer-toolbar">
+                <div class="od-module-section" style="margin-bottom:0;">
+                    <h3>All Customers</h3>
+                    <p>Showing @CustomerRangeStart–@CustomerRangeEnd of @FilteredCustomersCount registered customers (10 per page).</p>
+                </div>
+
+                <input class="od-search-input"
+                       value="@customerSearch"
+                       @oninput="OnCustomerSearchInput"
+                       placeholder="Search name or mobile..." />
             </div>
 
-            @if (recentCustomers.Count == 0)
+            @if (FilteredCustomersCount == 0)
             {
-                <div class="od-empty">No customer activity yet.</div>
+                <div class="od-empty">No customers found.</div>
             }
             else
             {
@@ -868,46 +875,79 @@
                         <thead>
                             <tr>
                                 <th>Customer</th>
-                                <th>Recent Orders</th>
+                                <th>Mobile</th>
+                                <th>Total Orders</th>
                                 <th>Total Spent</th>
                                 <th>Last Order</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var c in recentCustomers)
+                            @foreach (var c in PagedCustomers)
                             {
-                                <tr @key="c.Name">
-                                    <td><strong>@c.Name</strong></td>
-                                    <td>@c.Orders</td>
-                                    <td class="od-amount">₹@c.Spent.ToString("N2")</td>
-                                    <td class="od-date-cell">@(c.LastOrderUtc.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt"))</td>
+                                <tr @key="c.CustomerId">
+                                    <td>
+                                        <div class="od-customer-cell">
+                                            <span class="od-customer-avatar">@GetInitial(c.Name)</span>
+                                            <div>
+                                                <strong>@(string.IsNullOrWhiteSpace(c.Name) ? "Guest" : c.Name)</strong>
+                                                <div class="od-customer-sub">@c.Guests @(c.Guests == 1 ? "Guest" : "Guests")</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>@c.Mobile</td>
+                                    <td>@c.TotalOrders</td>
+                                    <td class="od-amount">₹@c.TotalSpent.ToString("N2")</td>
+                                    <td class="od-date-cell">
+                                        @if (c.LastOrderUtc.HasValue)
+                                        {
+                                            @c.LastOrderUtc.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                        }
+                                        else
+                                        {
+                                            <span class="od-customer-no-order">Registered @c.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy")</span>
+                                        }
+                                    </td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
+
+                @if (TotalCustomerPages > 1)
+                {
+                    <div class="od-pagination">
+                        <span class="od-page-info">
+                            Page @customerPage of @TotalCustomerPages
+                        </span>
+
+                        <div class="od-page-controls">
+                            <button type="button"
+                                    class="od-page-btn"
+                                    disabled="@(customerPage <= 1)"
+                                    @onclick="() => GoToCustomerPage(customerPage - 1)">
+                                ← Prev
+                            </button>
+
+                            @for (int p = 1; p <= TotalCustomerPages; p++)
+                            {
+                                int pageNum = p;
+                                <button type="button"
+                                        class="od-page-btn @(customerPage == pageNum ? "active" : "")"
+                                        @onclick="() => GoToCustomerPage(pageNum)">
+                                    @pageNum
+                                </button>
+                            }
+
+                            <button type="button"
+                                    class="od-page-btn"
+                                    disabled="@(customerPage >= TotalCustomerPages)"
+                                    @onclick="() => GoToCustomerPage(customerPage + 1)">
+                                Next →
+                            </button>
+                        </div>
+                    </div>
+                }
             }
-
-            <div class="od-admin-grid" style="margin-top:24px;">
-                <article class="od-admin-card">
-                    <div class="od-admin-icon">👤</div>
-                    <h3>Customer List</h3>
-                    <p>Full registered customer list with contact information.</p>
-                    <span class="od-module-status">NEXT IMPLEMENTATION</span>
-                </article>
-
-                <article class="od-admin-card">
-                    <div class="od-admin-icon">🧾</div>
-                    <h3>Order History</h3>
-                    <p>Previous orders for each customer.</p>
-                    <span class="od-module-status">NEXT IMPLEMENTATION</span>
-                </article>
-            </div>
-
-            <div class="od-module-note">
-                The activity table only covers customers in the latest eight orders.
-                A complete customer list needs a customers query in OwnerDashboardService.
-            </div>
 
         </div>
     }
@@ -1053,14 +1093,32 @@
             (string.IsNullOrWhiteSpace(menuSearch) ||
              m.Name.Contains(menuSearch.Trim(), StringComparison.OrdinalIgnoreCase)));
 
-    // Customers section (derived from the latest orders)
-    private sealed record CustomerActivity(
-        string Name,
-        int Orders,
-        decimal Spent,
-        DateTime LastOrderUtc);
+    // Customers section (all registered customers with 10-per-page pagination)
+    private const int CustomerPageSize = 10;
+    private int customerPage = 1;
+    private string customerSearch = "";
 
-    private List<CustomerActivity> recentCustomers = new();
+    private IEnumerable<OwnerCustomerViewModel> FilteredCustomers =>
+        dashboard.Customers.Where(c =>
+            string.IsNullOrWhiteSpace(customerSearch) ||
+            c.Name.Contains(customerSearch.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            c.Mobile.Contains(customerSearch.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private int FilteredCustomersCount => FilteredCustomers.Count();
+
+    private int TotalCustomerPages =>
+        Math.Max(1, (int)Math.Ceiling(FilteredCustomersCount / (double)CustomerPageSize));
+
+    private IEnumerable<OwnerCustomerViewModel> PagedCustomers =>
+        FilteredCustomers
+            .Skip((customerPage - 1) * CustomerPageSize)
+            .Take(CustomerPageSize);
+
+    private int CustomerRangeStart =>
+        FilteredCustomersCount == 0 ? 0 : ((customerPage - 1) * CustomerPageSize) + 1;
+
+    private int CustomerRangeEnd =>
+        Math.Min(customerPage * CustomerPageSize, FilteredCustomersCount);
 
 
     // =========================================
@@ -1406,23 +1464,15 @@
             || (customer?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    private void BuildCustomerActivity()
+    private void OnCustomerSearchInput(ChangeEventArgs e)
     {
-        if (dashboard.RecentOrders == null || dashboard.RecentOrders.Count == 0)
-        {
-            recentCustomers = new();
-            return;
-        }
+        customerSearch = e.Value?.ToString() ?? "";
+        customerPage = 1;
+    }
 
-        recentCustomers = dashboard.RecentOrders
-            .GroupBy(o => string.IsNullOrWhiteSpace(o.CustomerName) ? "Guest" : o.CustomerName)
-            .Select(g => new CustomerActivity(
-                g.Key,
-                g.Count(),
-                g.Sum(o => o.TotalAmount),
-                g.Max(o => o.OrderedAtUtc)))
-            .OrderByDescending(c => c.LastOrderUtc)
-            .ToList();
+    private void GoToCustomerPage(int page)
+    {
+        customerPage = Math.Clamp(page, 1, TotalCustomerPages);
     }
 
 
@@ -1457,7 +1507,10 @@
             dashboard = await OwnerService.GetDashboardAsync()
                 ?? new OwnerDashboardViewModel();
 
-            BuildCustomerActivity();
+            if (customerPage > TotalCustomerPages)
+            {
+                customerPage = TotalCustomerPages;
+            }
         }
         catch (Exception ex)
         {

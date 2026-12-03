@@ -115,6 +115,23 @@ namespace Smart_restaurant.Services
                 })
                 .ToListAsync();
 
+            // All registered customers with order summary.
+            var customers = await db.Customers
+                .AsNoTracking()
+                .OrderByDescending(c => c.Orders.Max(o => (DateTime?)o.OrderedAtUtc) ?? c.CreatedAtUtc)
+                .Select(c => new OwnerCustomerViewModel
+                {
+                    CustomerId = c.CustomerId,
+                    Name = c.Name,
+                    Mobile = c.Mobile,
+                    Guests = c.Guests,
+                    TotalOrders = c.Orders.Count(),
+                    TotalSpent = c.Orders.Select(o => (decimal?)o.TotalAmount).Sum() ?? 0m,
+                    LastOrderUtc = c.Orders.Max(o => (DateTime?)o.OrderedAtUtc),
+                    CreatedAtUtc = c.CreatedAtUtc
+                })
+                .ToListAsync();
+
             return new OwnerDashboardViewModel
             {
                 DashboardDate = localNow,
@@ -130,7 +147,8 @@ namespace Smart_restaurant.Services
 
                 TotalCustomers = totalCustomers,
 
-                RecentOrders = recentOrders
+                RecentOrders = recentOrders,
+                Customers = customers
             };
         }
     }
@@ -155,6 +173,28 @@ namespace Smart_restaurant.Services
 
         public List<OwnerRecentOrderViewModel> RecentOrders { get; set; }
             = new();
+
+        public List<OwnerCustomerViewModel> Customers { get; set; }
+            = new();
+    }
+
+    public class OwnerCustomerViewModel
+    {
+        public int CustomerId { get; set; }
+
+        public string Name { get; set; } = "";
+
+        public string Mobile { get; set; } = "";
+
+        public int Guests { get; set; }
+
+        public int TotalOrders { get; set; }
+
+        public decimal TotalSpent { get; set; }
+
+        public DateTime? LastOrderUtc { get; set; }
+
+        public DateTime CreatedAtUtc { get; set; }
     }
 
     public class OwnerRecentOrderViewModel
