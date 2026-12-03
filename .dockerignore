@@ -1,0 +1,19 @@
+# Build artifacts
+**/bin/
+**/obj/
+publish/
+
+# Version control & IDE files
+.git/
+.gitignore
+.vs/
+*.user
+*.suo
+
+# Local development settings (keep production secrets out of the image)
+**/appsettings.Development.json
+
+# Docker files
+Dockerfile
+.dockerignore
+docker-compose*.yml
